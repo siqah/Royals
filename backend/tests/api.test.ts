@@ -320,6 +320,11 @@ describe('Royals API', () => {
       .set('Origin', 'https://evil.example')
       .send({ email: 'amina@example.com', password })
       .expect(403);
+    await request(app)
+      .post('/api/checkout/quote')
+      .set('Origin', 'http://127.0.0.1:5173')
+      .send({ items: [], shippingZoneId: 'nairobi-e' })
+      .expect(400);
   });
 
   it('rate limits repeated login attempts', async () => {

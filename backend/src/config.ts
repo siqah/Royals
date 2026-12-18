@@ -44,7 +44,7 @@ export function getConfig(): AppConfig {
     jwtRefreshSecret: required('JWT_REFRESH_SECRET', 32),
     accessTtlSec: Number(process.env.ACCESS_TTL_SEC || 60 * 15),
     refreshTtlSec: Number(process.env.REFRESH_TTL_SEC || 60 * 60 * 24 * 7),
-    corsOrigins: (process.env.CORS_ORIGINS || 'http://localhost:5173')
+    corsOrigins: (process.env.CORS_ORIGINS || 'http://localhost:5173,http://127.0.0.1:5173,http://localhost:8080,http://127.0.0.1:8080')
       .split(',')
       .map((origin) => origin.trim())
       .filter(Boolean),
