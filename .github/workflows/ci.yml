@@ -1,0 +1,69 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: royals
+          POSTGRES_PASSWORD: royals
+          POSTGRES_DB: royals_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U royals -d royals_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    defaults:
+      run:
+        working-directory: backend
+    env:
+      NODE_ENV: test
+      DATABASE_URL: postgres://royals:royals@localhost:5432/royals_test
+      JWT_ACCESS_SECRET: test-access-secret-must-be-32-characters
+      JWT_REFRESH_SECRET: test-refresh-secret-must-be-32-characters
+      CORS_ORIGINS: http://localhost:5173
+      PAYSTACK_MOCK: "true"
+      PAYSTACK_SECRET_KEY: sk_test_ci_only_not_a_live_key
+      PAYSTACK_PUBLIC_KEY: pk_test_ci_only_not_a_live_key
+      BCRYPT_ROUNDS: "4"
+      RATE_LIMIT_MAX: "10000"
+      AUTH_RATE_LIMIT_MAX: "1000"
+      UPLOAD_DIR: uploads-test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build

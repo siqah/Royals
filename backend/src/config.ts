@@ -1,0 +1,65 @@
+export type AppConfig = {
+  nodeEnv: string;
+  isProduction: boolean;
+  port: number;
+  databaseUrl: string;
+  jwtAccessSecret: string;
+  jwtRefreshSecret: string;
+  accessTtlSec: number;
+  refreshTtlSec: number;
+  corsOrigins: string[];
+  cookieSecure: boolean;
+  bcryptRounds: number;
+  paystackSecretKey: string;
+  paystackPublicKey: string;
+  paystackCallbackUrl: string;
+  paystackMock: boolean;
+  uploadDir: string;
+  imageMaxBytes: number;
+  videoMaxBytes: number;
+  rateLimitWindowMs: number;
+  rateLimitMax: number;
+  authRateLimitMax: number;
+  trustProxy: boolean;
+};
+
+function required(name: string, minLength = 1): string {
+  const value = process.env[name];
+  if (!value || value.trim().length < minLength) {
+    throw new Error(`Environment variable ${name} is required`);
+  }
+  return value.trim();
+}
+
+export function getConfig(): AppConfig {
+  const nodeEnv = process.env.NODE_ENV || 'development';
+  const isProduction = nodeEnv === 'production';
+  const mockRequested = process.env.PAYSTACK_MOCK === 'true';
+  return {
+    nodeEnv,
+    isProduction,
+    port: Number(process.env.PORT || 4000),
+    databaseUrl: required('DATABASE_URL'),
+    jwtAccessSecret: required('JWT_ACCESS_SECRET', 32),
+    jwtRefreshSecret: required('JWT_REFRESH_SECRET', 32),
+    accessTtlSec: Number(process.env.ACCESS_TTL_SEC || 60 * 15),
+    refreshTtlSec: Number(process.env.REFRESH_TTL_SEC || 60 * 60 * 24 * 7),
+    corsOrigins: (process.env.CORS_ORIGINS || 'http://localhost:5173')
+      .split(',')
+      .map((origin) => origin.trim())
+      .filter(Boolean),
+    cookieSecure: process.env.COOKIE_SECURE ? process.env.COOKIE_SECURE === 'true' : isProduction,
+    bcryptRounds: Number(process.env.BCRYPT_ROUNDS || 12),
+    paystackSecretKey: process.env.PAYSTACK_SECRET_KEY?.trim() || '',
+    paystackPublicKey: process.env.PAYSTACK_PUBLIC_KEY?.trim() || '',
+    paystackCallbackUrl: process.env.PAYSTACK_CALLBACK_URL?.trim() || '',
+    paystackMock: mockRequested && !isProduction,
+    uploadDir: process.env.UPLOAD_DIR || 'uploads',
+    imageMaxBytes: Number(process.env.IMAGE_MAX_BYTES || 8 * 1024 * 1024),
+    videoMaxBytes: Number(process.env.VIDEO_MAX_BYTES || 50 * 1024 * 1024),
+    rateLimitWindowMs: Number(process.env.RATE_LIMIT_WINDOW_MS || 15 * 60 * 1000),
+    rateLimitMax: Number(process.env.RATE_LIMIT_MAX || 300),
+    authRateLimitMax: Number(process.env.AUTH_RATE_LIMIT_MAX || 20),
+    trustProxy: process.env.TRUST_PROXY === 'true',
+  };
+}

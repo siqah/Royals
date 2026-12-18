@@ -1,0 +1,8 @@
+{
+  "name": "Royals",
+  "short_name": "Royals",
+  "icons": [{ "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml" }],
+  "theme_color": "#080f1a",
+  "background_color": "#080f1a",
+  "display": "standalone"
+}

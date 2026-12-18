@@ -1,0 +1,248 @@
+import 'dotenv/config';
+import bcrypt from 'bcryptjs';
+import fs from 'fs/promises';
+import path from 'path';
+import { pool } from './db';
+import { migrate } from './migrate';
+import { slugify, stockStatus } from './util';
+
+type SeedProduct = {
+  name: string;
+  description: string;
+  price: number;
+  units: number;
+  brand: string;
+  gender: string;
+  sizes: string[];
+  colors: string[];
+  rating: number;
+  sold: number;
+  featured?: boolean;
+  accent: string;
+};
+
+const categories: Array<[string, string]> = [
+  ['Nike', 'nike'],
+  ['Adidas', 'adidas'],
+  ['Puma', 'puma'],
+  ['Converse', 'converse'],
+  ['Fila', 'fila'],
+  ['Jordan', 'jordan'],
+  ['Vans', 'vans'],
+  ['Gucci', 'gucci'],
+  ['Timberland', 'timberland'],
+  ['LV', 'lv'],
+  ['New Balance', 'newbalance'],
+  ['Clarks', 'clarks'],
+  ['Other', 'other'],
+];
+
+const products: SeedProduct[] = [
+  {
+    name: 'Lacoste Officials',
+    description: 'Leather low-top with the crocodile mark, a cushioned footbed, and a rubber outsole for everyday wear.',
+    price: 3500, units: 0, brand: 'puma', gender: 'all', rating: 4.4, sold: 12, featured: true, accent: '#c6a15b',
+    sizes: ['40', '41', '42', '43', '44', '45'],
+    colors: ['Black/gold', 'Grey/gold', 'Brown/gold'],
+  },
+  {
+    name: 'Nike Portal',
+    description: 'Layered street runner with a sculpted midsole, breathable upper, and durable grip.',
+    price: 3200, units: 40, brand: 'nike', gender: 'men', rating: 4.6, sold: 80, featured: true, accent: '#3a7bd5',
+    sizes: ['40', '41', '42', '43', '44', '45'],
+    colors: ['Blue', 'Black', 'White'],
+  },
+  {
+    name: 'Airforce Cactus Plant',
+    description: 'Air Force 1 silhouette with exaggerated detailing, premium leather, and the classic cupsole.',
+    price: 3500, units: 18, brand: 'nike', gender: 'unisex', rating: 4.8, sold: 64, featured: true, accent: '#f5f5f5',
+    sizes: ['40', '41', '42', '43', '44', '45'],
+    colors: ['White'],
+  },
+  {
+    name: 'Jordan 3 Blavin',
+    description: 'Leather Jordan 3 with elephant-print overlays, a visible heel Air unit, and a padded collar.',
+    price: 3200, units: 14, brand: 'jordan', gender: 'men', rating: 4.7, sold: 41, featured: true, accent: '#f0c419',
+    sizes: ['40', '41', '42', '43', '44', '45'],
+    colors: ['Yellow/white'],
+  },
+  {
+    name: 'Air Max 97',
+    description: 'Ripple-upper Air Max with a full-length visible Air unit. Soft pink, green, and cream colourways.',
+    price: 3200, units: 22, brand: 'nike', gender: 'women', rating: 4.5, sold: 55, accent: '#e58ab0',
+    sizes: ['36', '37', '38', '39', '40', '41'],
+    colors: ['Pink', 'Green', 'Cream'],
+  },
+  {
+    name: 'Adidas Gazelle',
+    description: 'Suede Gazelle with the T-toe, gum-rubber sole, and gold foil branding.',
+    price: 3400, units: 26, brand: 'adidas', gender: 'unisex', rating: 4.6, sold: 90, featured: true, accent: '#7eb6d6',
+    sizes: ['36', '37', '38', '39', '40', '41', '42', '43', '44', '45'],
+    colors: ['Baby blue', 'Grey', 'Black'],
+  },
+  {
+    name: 'Samba Messi',
+    description: 'Leather Samba with suede overlays, a gum sole, and Messi-inspired colour accents.',
+    price: 2999, units: 9, brand: 'adidas', gender: 'men', rating: 4.2, sold: 33, accent: '#8a5a3b',
+    sizes: ['40', '41', '42', '43', '44', '45'],
+    colors: ['Brown'],
+  },
+  {
+    name: 'New Balance 740',
+    description: 'High-top retro runner in leather and mesh with a cushioned midsole.',
+    price: 3499, units: 16, brand: 'newbalance', gender: 'all', rating: 4.3, sold: 21, accent: '#9bb7c9',
+    sizes: ['40', '41', '42', '43', '44', '45'],
+    colors: ['Grey/baby blue'],
+  },
+  {
+    name: 'Vans Knu Skool',
+    description: 'Chunky reissue of the 90s skate shoe with a puffed tongue, suede upper, and waffle sole.',
+    price: 2800, units: 30, brand: 'vans', gender: 'casual', rating: 4.4, sold: 48, accent: '#d7c4a3',
+    sizes: ['38', '39', '40', '41', '42', '43', '44'],
+    colors: ['Brown/blue', 'Black/white'],
+  },
+  {
+    name: 'Jordan 4 Pink Oreo',
+    description: 'Jordan 4 in soft pink with mesh panels, plastic lace wings, and a speckled midsole.',
+    price: 3499, units: 11, brand: 'jordan', gender: 'women', rating: 4.9, sold: 27, featured: true, accent: '#f3b6c8',
+    sizes: ['36', '37', '38', '39', '40', '41'],
+    colors: ['Pink'],
+  },
+  {
+    name: 'Clarks Wallabee',
+    description: 'Cushioned Clarks casual with a crepe sole and a soft leather upper.',
+    price: 3200, units: 20, brand: 'clarks', gender: 'men', rating: 4.4, sold: 19, accent: '#c4a484',
+    sizes: ['40', '41', '42', '43', '44', '45'],
+    colors: ['Brown', 'Black'],
+  },
+  {
+    name: 'Fluffy Sandals',
+    description: 'Faux-fur slip-on sandals with a cushioned insole for warm days.',
+    price: 2000, units: 36, brand: 'other', gender: 'women', rating: 4.8, sold: 58, accent: '#e7b7c6',
+    sizes: ['36', '37', '38', '39', '40', '41'],
+    colors: ['Brown', 'Grey', 'Black', 'Light pink'],
+  },
+  {
+    name: 'Puma Court',
+    description: 'Low-profile Puma court shoe for school and weekend wear.',
+    price: 2999, units: 4, brand: 'puma', gender: 'children', rating: 4.1, sold: 15, accent: '#e10600',
+    sizes: ['36', '37', '38', '39'],
+    colors: ['Black', 'White'],
+  },
+  {
+    name: 'Timberland Casuals',
+    description: 'Premium leather casuals with a cushioned insole, built for Nairobi weather.',
+    price: 2999, units: 12, brand: 'timberland', gender: 'men', rating: 4.3, sold: 17, accent: '#8d6e4c',
+    sizes: ['40', '41', '42', '43', '44', '45'],
+    colors: ['Black', 'Grey'],
+  },
+  {
+    name: 'Chuck Canvas',
+    description: 'Classic canvas court shoe with a rubber toe cap and vulcanised sole.',
+    price: 2800, units: 24, brand: 'converse', gender: 'casual', rating: 4.5, sold: 44, accent: '#f2f2f2',
+    sizes: ['36', '37', '38', '39', '40', '41', '42', '43', '44'],
+    colors: ['White', 'Black'],
+  },
+];
+
+function art(label: string, accent: string) {
+  const safe = label.replace(/[&<>"]/g, '');
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="800" viewBox="0 0 800 800">
+  <rect width="800" height="800" fill="#0e1726"/>
+  <rect x="48" y="48" width="704" height="704" rx="40" fill="none" stroke="${accent}" stroke-width="6"/>
+  <path d="M150 500c50-120 120-180 220-190 90-8 170 30 250 90 28 22 40 58 18 92-36 18-110 28-180 10-100-26-180-8-240 30-36 22-90 8-68-32z" fill="${accent}"/>
+  <text x="72" y="160" fill="#f5f5f5" font-family="Arial, sans-serif" font-size="42">${safe}</text>
+</svg>`;
+}
+
+async function main() {
+  const password = process.env.SEED_ADMIN_PASSWORD || '';
+  const email = (process.env.SEED_ADMIN_EMAIL || 'admin@royals.test').toLowerCase();
+  if (password.length < 8) {
+    throw new Error('Set SEED_ADMIN_PASSWORD to at least 8 characters before seeding');
+  }
+  await migrate();
+  const uploadDir = path.resolve(process.env.UPLOAD_DIR || 'uploads');
+  await fs.mkdir(uploadDir, { recursive: true });
+  for (const [name, slug] of categories) {
+    await pool.query('INSERT INTO categories (name, slug) VALUES ($1, $2) ON CONFLICT (slug) DO NOTHING', [name, slug]);
+  }
+  const rounds = Number(process.env.BCRYPT_ROUNDS || 12);
+  const hash = await bcrypt.hash(password, rounds);
+  await pool.query(
+    `INSERT INTO users (name, email, password_hash, role)
+     VALUES ('Royals Admin', $1, $2, 'admin')
+     ON CONFLICT (email) DO NOTHING`,
+    [email, hash],
+  );
+  let position = 1;
+  for (const product of products) {
+    const category = await pool.query('SELECT id FROM categories WHERE slug = $1', [product.brand]);
+    const slug = slugify(product.name);
+    const inserted = await pool.query(
+      `INSERT INTO products (name, slug, description, price_ksh, units_available, category_id, gender_category, stock_status, rating, sold_count)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)
+       ON CONFLICT (slug) DO NOTHING
+       RETURNING id`,
+      [
+        product.name,
+        slug,
+        product.description,
+        product.price,
+        product.units,
+        category.rows[0].id,
+        product.gender,
+        stockStatus(product.units),
+        product.rating,
+        product.sold,
+      ],
+    );
+    if (!inserted.rowCount) continue;
+    const id = Number(inserted.rows[0].id);
+    for (const size of product.sizes) {
+      await pool.query('INSERT INTO product_sizes (product_id, size) VALUES ($1, $2) ON CONFLICT DO NOTHING', [id, size]);
+    }
+    for (const color of product.colors) {
+      await pool.query('INSERT INTO product_colors (product_id, color) VALUES ($1, $2) ON CONFLICT DO NOTHING', [id, color]);
+    }
+    const file = `seed-${slug}.svg`;
+    await fs.writeFile(path.join(uploadDir, file), art(product.name, product.accent));
+    await pool.query(
+      `INSERT INTO media (kind, original_name, stored_name, mime, size_bytes)
+       VALUES ('image', $1, $2, 'image/svg+xml', $3)
+       ON CONFLICT (stored_name) DO NOTHING`,
+      [`${slug}.svg`, file, Buffer.byteLength(art(product.name, product.accent))],
+    );
+    await pool.query(
+      `INSERT INTO product_images (product_id, path, sort_order, is_primary) VALUES ($1, $2, 0, true)`,
+      [id, `/api/media/${file}`],
+    );
+    if (product.featured) {
+      await pool.query(
+        'INSERT INTO featured_products (product_id, position) VALUES ($1, $2) ON CONFLICT DO NOTHING',
+        [id, position],
+      );
+      position += 1;
+    }
+  }
+  const banner = art('Royals — new season', '#00d2ff');
+  const bannerName = 'seed-hero-banner.svg';
+  await fs.writeFile(path.join(uploadDir, bannerName), banner);
+  await pool.query(
+    `INSERT INTO media (kind, original_name, stored_name, mime, size_bytes)
+     VALUES ('ad', 'New season', $1, 'image/svg+xml', $2)
+     ON CONFLICT (stored_name) DO NOTHING`,
+    [bannerName, Buffer.byteLength(banner)],
+  );
+  console.log(`Seed complete. Admin email: ${email}`);
+}
+
+main()
+  .catch((error: unknown) => {
+    console.error(error instanceof Error ? error.message : 'Seed failed');
+    process.exitCode = 1;
+  })
+  .finally(async () => {
+    await pool.end();
+  });
