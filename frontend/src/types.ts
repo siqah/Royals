@@ -16,6 +16,7 @@ export type Product = {
   images: { path: string; isPrimary: boolean }[];
   sizes: string[];
   colors: string[];
+  variants: { size: string; color: string; units: number }[];
   category: Category | null;
   featured: boolean;
 };

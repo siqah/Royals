@@ -23,20 +23,30 @@ export function HomePage() {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
   const [quickId, setQuickId] = useState<number | null>(null);
+  const [page, setPage] = useState(1);
+  const [total, setTotal] = useState(0);
+
+  useEffect(() => {
+    setPage(1);
+  }, [search, brand, gender, section]);
 
   useEffect(() => {
     let cancel = false;
     setLoading(true);
     setError('');
     const request = filtered
-      ? api<{ products: Product[] }>(`/api/products?${new URLSearchParams({
+      ? api<{ products: Product[]; total: number }>(`/api/products?${new URLSearchParams({
         ...(search ? { search } : {}),
         ...(brand ? { brand } : {}),
         ...(gender ? { gender } : {}),
         ...(section ? { section } : {}),
+        page: String(page),
         limit: '24',
       }).toString()}`).then((data) => {
-        if (!cancel) setResults(data.products);
+        if (!cancel) {
+          setResults(data.products);
+          setTotal(data.total);
+        }
       })
       : api<{ featured: Product[]; newest: Product[]; recommended: Product[]; categories: Category[] }>('/api/home').then((data) => {
         if (cancel) return;
@@ -53,7 +63,7 @@ export function HomePage() {
     return () => {
       cancel = true;
     };
-  }, [search, brand, gender, section, filtered]);
+  }, [search, brand, gender, section, filtered, page]);
 
   const pool = [...featured, ...newest, ...recommended];
   const brandTiles = ['nike', 'adidas', 'newbalance', 'jordan', 'puma', 'vans'].filter((slug) => (
@@ -77,10 +87,17 @@ export function HomePage() {
         {filtered && !loading && (
           <section>
             <div className="section-head">
-              <h2>{search ? `Results for “${search}”` : brand ? brandsLabel(brand) : gender ? gender : section}</h2>
+              <h2>{search ? `Results for “${search}”` : brand ? brandsLabel(brand) : gender ? gender[0].toUpperCase() + gender.slice(1) : section === 'new' ? 'New arrivals' : section}</h2>
             </div>
             {results.length === 0 ? <p className="empty">Nothing matches that filter yet.</p> : (
               <div className="grid">{results.map((product) => <ProductCard key={product.id} product={product} onQuickView={(item) => setQuickId(item.id)} />)}</div>
+            )}
+            {total > 24 && (
+              <div className="view-all">
+                <button type="button" className="btn btn-ghost" disabled={page <= 1} onClick={() => setPage((value) => value - 1)}>Previous</button>
+                <span className="muted">Page {page} of {Math.ceil(total / 24)}</span>
+                <button type="button" className="btn btn-ghost" disabled={page >= Math.ceil(total / 24)} onClick={() => setPage((value) => value + 1)}>Next</button>
+              </div>
             )}
           </section>
         )}

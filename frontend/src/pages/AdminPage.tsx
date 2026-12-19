@@ -20,6 +20,8 @@ export function AdminGate({ children }: { children: ReactNode }) {
         <NavLink to="/admin/customers">Customers</NavLink>
         <NavLink to="/admin/media">Ads and video</NavLink>
         <NavLink to="/admin/messages">Inbox</NavLink>
+        <NavLink to="/admin/contacts">Contacts</NavLink>
+        <NavLink to="/admin/staff">Staff</NavLink>
         <NavLink to="/admin/activity">Activity</NavLink>
         <NavLink to="/">View store</NavLink>
       </aside>
@@ -97,7 +99,7 @@ export function ProductForm() {
         name: product.name,
         description: product.description,
         priceKsh: product.priceKsh,
-        unitsAvailable: product.unitsAvailable,
+        unitsAvailable: product.variants?.[0]?.units ?? product.unitsAvailable,
         categorySlug: product.category?.slug || 'other',
         genderCategory: product.genderCategory,
         sizes: product.sizes.join(','),
@@ -142,7 +144,7 @@ export function ProductForm() {
         <label>Name<input value={form.name} onChange={(event) => setForm({ ...form, name: event.target.value })} required /></label>
         <label>Description<textarea value={form.description} onChange={(event) => setForm({ ...form, description: event.target.value })} required rows={5} /></label>
         <label>Price (KES)<input type="number" min={1} value={form.priceKsh} onChange={(event) => setForm({ ...form, priceKsh: Number(event.target.value) })} /></label>
-        <label>Units<input type="number" min={0} value={form.unitsAvailable} onChange={(event) => setForm({ ...form, unitsAvailable: Number(event.target.value) })} /></label>
+        <label>Units per size and colour<input type="number" min={0} value={form.unitsAvailable} onChange={(event) => setForm({ ...form, unitsAvailable: Number(event.target.value) })} /></label>
         <label>Brand
           <select value={form.categorySlug} onChange={(event) => setForm({ ...form, categorySlug: event.target.value })}>
             {categories.map((category) => <option key={category.slug} value={category.slug}>{category.name}</option>)}
@@ -280,6 +282,73 @@ export function AdminInbox() {
           )}
         </div>
       </div>
+    </section>
+  );
+}
+
+export function AdminContacts() {
+  const [rows, setRows] = useState<{ id: number; name: string; email: string; message: string; createdAt: string }[]>([]);
+  useEffect(() => {
+    api<{ contacts: typeof rows }>('/api/admin/contacts').then((result) => setRows(result.contacts)).catch(() => setRows([]));
+  }, []);
+  return (
+    <section>
+      <h1>Contact messages</h1>
+      {rows.length === 0 ? <p className="empty">No contact messages yet.</p> : (
+        <table>
+          <thead><tr><th>When</th><th>From</th><th>Message</th></tr></thead>
+          <tbody>{rows.map((row) => (
+            <tr key={row.id}>
+              <td>{new Date(row.createdAt).toLocaleString()}</td>
+              <td>{row.name}<br />{row.email}</td>
+              <td>{row.message}</td>
+            </tr>
+          ))}</tbody>
+        </table>
+      )}
+    </section>
+  );
+}
+
+export function AdminStaff() {
+  const [form, setForm] = useState({ name: '', email: '', password: '', role: 'admin' });
+  const [notice, setNotice] = useState('');
+  const [error, setError] = useState('');
+
+  async function onSubmit(event: FormEvent) {
+    event.preventDefault();
+    setError('');
+    setNotice('');
+    try {
+      const result = await api<{ user: { email: string; role: string } }>('/api/admin/users', {
+        method: 'POST',
+        body: JSON.stringify(form),
+      });
+      setNotice(`Created ${result.user.role} ${result.user.email}`);
+      setForm({ name: '', email: '', password: '', role: 'admin' });
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : 'Could not create the account');
+    }
+  }
+
+  return (
+    <section>
+      <h1>Staff</h1>
+      <p className="muted">Create another admin or a customer account. There is no public admin signup.</p>
+      {error && <p className="error" role="alert">{error}</p>}
+      {notice && <p role="status">{notice}</p>}
+      <form className="stack" onSubmit={onSubmit}>
+        <label>Name<input value={form.name} onChange={(event) => setForm({ ...form, name: event.target.value })} required /></label>
+        <label>Email<input type="email" value={form.email} onChange={(event) => setForm({ ...form, email: event.target.value })} required /></label>
+        <label>Password<input type="password" value={form.password} onChange={(event) => setForm({ ...form, password: event.target.value })} required minLength={8} /></label>
+        <label>Role
+          <select value={form.role} onChange={(event) => setForm({ ...form, role: event.target.value })}>
+            <option value="admin">Admin</option>
+            <option value="customer">Customer</option>
+          </select>
+        </label>
+        <button className="btn" type="submit">Create account</button>
+      </form>
     </section>
   );
 }

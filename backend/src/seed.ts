@@ -143,6 +143,20 @@ const products: SeedProduct[] = [
     sizes: ['36', '37', '38', '39', '40', '41', '42', '43', '44'],
     colors: ['White', 'Black'],
   },
+  {
+    name: 'Clarks Desert Boot',
+    description: 'Suede desert boot with a crepe sole, made for formal and office wear.',
+    price: 4200, units: 14, brand: 'clarks', gender: 'formal', rating: 4.5, sold: 22, accent: '#b08968',
+    sizes: ['40', '41', '42', '43', '44', '45'],
+    colors: ['Sand', 'Black'],
+  },
+  {
+    name: 'Nike Pegasus',
+    description: 'Everyday running shoe with a responsive foam midsole and a breathable mesh upper.',
+    price: 4500, units: 20, brand: 'nike', gender: 'sports', rating: 4.6, sold: 36, accent: '#2f6fed',
+    sizes: ['40', '41', '42', '43', '44', '45'],
+    colors: ['Blue', 'Black'],
+  },
 ];
 
 function art(label: string, accent: string) {
@@ -206,6 +220,20 @@ async function main() {
     }
     for (const color of product.colors) {
       await pool.query('INSERT INTO product_colors (product_id, color) VALUES ($1, $2) ON CONFLICT DO NOTHING', [id, color]);
+    }
+    const combos = product.sizes.length * product.colors.length || 1;
+    const base = Math.floor(product.units / combos);
+    let remainder = product.units % combos;
+    for (const size of product.sizes.length ? product.sizes : ['']) {
+      for (const color of product.colors.length ? product.colors : ['']) {
+        const units = base + (remainder > 0 ? 1 : 0);
+        if (remainder > 0) remainder -= 1;
+        await pool.query(
+          `INSERT INTO product_stock (product_id, size, color, units) VALUES ($1, $2, $3, $4)
+           ON CONFLICT (product_id, size, color) DO NOTHING`,
+          [id, size, color, units],
+        );
+      }
     }
     const file = `seed-${slug}.svg`;
     await fs.writeFile(path.join(uploadDir, file), art(product.name, product.accent));

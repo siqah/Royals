@@ -345,4 +345,64 @@ describe('Royals API', () => {
     await customer.delete(`/api/admin/products/${productId}`).expect(200);
     expect((await pool.query('SELECT id FROM products WHERE id = $1', [productId])).rowCount).toBe(0);
   });
+
+  it('resets a password from a one-time token', async () => {
+    await request(app).post('/api/auth/register').send({ name: 'Amina', email: 'amina@example.com', password }).expect(201);
+    const forgot = await request(app).post('/api/auth/forgot').send({ email: 'amina@example.com' }).expect(200);
+    expect(forgot.body.resetToken).toMatch(/^[a-f0-9]{64}$/);
+    await request(app).post('/api/auth/forgot').send({ email: 'missing@example.com' }).expect(200);
+    await request(app).post('/api/auth/reset').send({ token: forgot.body.resetToken, password: 'Newpass9' }).expect(200);
+    await request(app).post('/api/auth/login').send({ email: 'amina@example.com', password }).expect(401);
+    await request(app).post('/api/auth/login').send({ email: 'amina@example.com', password: 'Newpass9' }).expect(200);
+    await request(app).post('/api/auth/reset').send({ token: forgot.body.resetToken, password: 'Otherpass9' }).expect(400);
+  });
+
+  it('blocks checkout when the chosen size is sold out', async () => {
+    const productId = await createProduct(6, 3200);
+    await pool.query(`INSERT INTO product_sizes (product_id, size) VALUES ($1, '41')`, [productId]);
+    await pool.query(
+      `INSERT INTO product_stock (product_id, size, color, units) VALUES ($1, '40', 'Black', 0), ($1, '41', 'Black', 6)`,
+      [productId],
+    );
+    await request(app).post('/api/checkout/quote').send(checkoutBody(productId)).expect(409);
+    await request(app).post('/api/checkout/quote').send({
+      ...checkoutBody(productId),
+      items: [{ productId, size: '41', color: 'Black', quantity: 1 }],
+    }).expect(200);
+  });
+
+  it('refunds a paid Paystack order when an admin cancels it', async () => {
+    const productId = await createProduct(5, 3200);
+    const started = await request(app).post('/api/payments/paystack/initialize').send(checkoutBody(productId)).expect(201);
+    const paid = await request(app).post('/api/payments/paystack/verify').send({ reference: started.body.reference }).expect(200);
+    const admin = request.agent(app);
+    await admin.post('/api/auth/register').send({ name: 'Admin', email: 'admin@example.com', password }).expect(201);
+    await pool.query(`UPDATE users SET role = 'admin' WHERE email = 'admin@example.com'`);
+    await admin.patch(`/api/admin/orders/${paid.body.order.id}`).send({ status: 'cancelled' }).expect(200);
+    const payment = await pool.query('SELECT status FROM payments WHERE reference = $1', [started.body.reference]);
+    expect(payment.rows[0].status).toBe('refunded');
+    const stock = await pool.query('SELECT units_available FROM products WHERE id = $1', [productId]);
+    expect(Number(stock.rows[0].units_available)).toBe(5);
+  });
+
+  it('lets an admin read contact messages and create staff', async () => {
+    await request(app).post('/api/contact').send({
+      name: 'Njeri',
+      email: 'njeri@example.com',
+      message: 'Do you have size 42 in the Samba?',
+    }).expect(201);
+    await request(app).get('/api/admin/contacts').expect(401);
+    const admin = request.agent(app);
+    await admin.post('/api/auth/register').send({ name: 'Admin', email: 'admin@example.com', password }).expect(201);
+    await pool.query(`UPDATE users SET role = 'admin' WHERE email = 'admin@example.com'`);
+    const contacts = await admin.get('/api/admin/contacts').expect(200);
+    expect(contacts.body.contacts[0].email).toBe('njeri@example.com');
+    const created = await admin.post('/api/admin/users').send({
+      name: 'Shop Staff',
+      email: 'staff@example.com',
+      password,
+      role: 'admin',
+    }).expect(201);
+    expect(created.body.user.role).toBe('admin');
+  });
 });

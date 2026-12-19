@@ -6,14 +6,15 @@ import { useCart } from './cart';
 import type { CartItem } from './types';
 import { Layout } from './components/Layout';
 import { AccountPage, MessagesPage, WishlistPage } from './pages/AccountPage';
-import { AdminActivity, AdminCustomers, AdminGate, AdminHome, AdminInbox, AdminMedia, AdminOrders, AdminProducts, ProductForm } from './pages/AdminPage';
+import { AdminActivity, AdminContacts, AdminCustomers, AdminGate, AdminHome, AdminInbox, AdminMedia, AdminOrders, AdminProducts, AdminStaff, ProductForm } from './pages/AdminPage';
 import { AuthPage } from './pages/AuthPage';
+import { ForgotPage, ResetPage } from './pages/ResetPages';
 import { CartPage } from './pages/CartPage';
 import { CheckoutPage } from './pages/CheckoutPage';
 import { HomePage } from './pages/Home';
 import { OrdersPage } from './pages/OrdersPage';
 import { ProductPage } from './pages/ProductPage';
-import { AboutPage, ContactPage, FaqPage, NotFoundPage, PrivacyPage, ReturnsPage, ServicesPage, ShippingPage } from './pages/StaticPages';
+import { AboutPage, ContactPage, FaqPage, NotFoundPage, PrivacyPage, ReturnsPage, ServicesPage, ShippingPage, SizeChartPage } from './pages/StaticPages';
 import { SuccessPage } from './pages/SuccessPage';
 
 function CartSync() {
@@ -56,6 +57,8 @@ export function App() {
         <Route path="/checkout/success/:token" element={<SuccessPage />} />
         <Route path="/login" element={<AuthPage mode="login" />} />
         <Route path="/register" element={<AuthPage mode="register" />} />
+        <Route path="/forgot" element={<ForgotPage />} />
+        <Route path="/reset" element={<ResetPage />} />
         <Route path="/orders" element={<OrdersPage />} />
         <Route path="/account" element={<AccountPage />} />
         <Route path="/wishlist" element={<WishlistPage />} />
@@ -67,6 +70,7 @@ export function App() {
         <Route path="/shipping" element={<ShippingPage />} />
         <Route path="/returns" element={<ReturnsPage />} />
         <Route path="/privacy" element={<PrivacyPage />} />
+        <Route path="/size-chart" element={<SizeChartPage />} />
         <Route path="/admin" element={<AdminGate><AdminHome /></AdminGate>} />
         <Route path="/admin/products" element={<AdminGate><AdminProducts /></AdminGate>} />
         <Route path="/admin/products/new" element={<AdminGate><ProductForm /></AdminGate>} />
@@ -76,6 +80,8 @@ export function App() {
         <Route path="/admin/media" element={<AdminGate><AdminMedia /></AdminGate>} />
         <Route path="/admin/messages" element={<AdminGate><AdminInbox /></AdminGate>} />
         <Route path="/admin/activity" element={<AdminGate><AdminActivity /></AdminGate>} />
+        <Route path="/admin/contacts" element={<AdminGate><AdminContacts /></AdminGate>} />
+        <Route path="/admin/staff" element={<AdminGate><AdminStaff /></AdminGate>} />
         <Route path="*" element={<NotFoundPage />} />
       </Routes>
     </Layout>

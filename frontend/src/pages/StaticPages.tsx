@@ -119,6 +119,36 @@ export function PrivacyPage() {
   );
 }
 
+export function SizeChartPage() {
+  return (
+    <div className="wrap prose">
+      <h1>Size chart</h1>
+      <p>Royals lists EU sizes. If you are between sizes, choose the larger size.</p>
+      <table>
+        <thead>
+          <tr><th>EU</th><th>UK</th><th>US men</th><th>US women</th><th>Foot length</th></tr>
+        </thead>
+        <tbody>
+          {[
+            ['36', '3.5', '4', '5.5', '22.5 cm'],
+            ['37', '4', '4.5', '6', '23.5 cm'],
+            ['38', '5', '5.5', '7', '24 cm'],
+            ['39', '6', '6.5', '8', '24.5 cm'],
+            ['40', '6.5', '7', '8.5', '25 cm'],
+            ['41', '7.5', '8', '9.5', '26 cm'],
+            ['42', '8', '8.5', '10', '26.5 cm'],
+            ['43', '9', '9.5', '11', '27.5 cm'],
+            ['44', '9.5', '10', '11.5', '28 cm'],
+            ['45', '10.5', '11', '12', '29 cm'],
+          ].map((row) => (
+            <tr key={row[0]}>{row.map((cell) => <td key={cell}>{cell}</td>)}</tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
 export function NotFoundPage() {
   return (
     <div className="wrap empty-state">

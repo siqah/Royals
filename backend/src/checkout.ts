@@ -4,7 +4,8 @@ import { pool, withTx, type Queryable } from './db';
 import { HttpError } from './errors';
 import { mapProduct, type Product } from './catalog';
 import { FREE_SHIPPING_THRESHOLD, findZone } from './shipping';
-import { money, stockStatus } from './util';
+import { changeVariantStock, variantUnits } from './stock';
+import { money } from './util';
 
 export type LineInput = { productId: number; size: string; color: string; quantity: number };
 
@@ -61,7 +62,8 @@ export async function quoteCart(items: LineInput[], zoneId: string, db: Queryabl
               FROM product_images i WHERE i.product_id = p.id
             ), '[]'::json) AS images,
             COALESCE((SELECT json_agg(s.size) FROM product_sizes s WHERE s.product_id = p.id), '[]'::json) AS sizes,
-            COALESCE((SELECT json_agg(col.color) FROM product_colors col WHERE col.product_id = p.id), '[]'::json) AS colors
+            COALESCE((SELECT json_agg(col.color) FROM product_colors col WHERE col.product_id = p.id), '[]'::json) AS colors,
+            '[]'::json AS variants
      FROM products p
      LEFT JOIN categories c ON c.id = p.category_id
      WHERE p.id = ANY($1::int[])`,
@@ -70,7 +72,13 @@ export async function quoteCart(items: LineInput[], zoneId: string, db: Queryabl
   const byId = new Map<number, Product>(result.rows.map((row) => [Number(row.id), mapProduct(row)]));
   const totals = new Map<number, number>();
   for (const item of items) totals.set(item.productId, (totals.get(item.productId) || 0) + item.quantity);
-  const lines: PricedLine[] = items.map((item) => {
+  const variantTotals = new Map<string, number>();
+  for (const item of items) {
+    const key = `${item.productId}\0${item.size}\0${item.color}`;
+    variantTotals.set(key, (variantTotals.get(key) || 0) + item.quantity);
+  }
+  const lines: PricedLine[] = [];
+  for (const item of items) {
     const product = byId.get(item.productId);
     if (!product) throw new HttpError(400, 'A product in your cart is no longer available');
     if (product.sizes.length && !product.sizes.includes(item.size)) {
@@ -83,8 +91,13 @@ export async function quoteCart(items: LineInput[], zoneId: string, db: Queryabl
     if (product.unitsAvailable < requested || product.stockStatus === 'out_of_stock') {
       throw new HttpError(409, `${product.name} does not have enough stock`);
     }
+    const available = await variantUnits(db, item.productId, item.size, item.color);
+    const variantRequested = variantTotals.get(`${item.productId}\0${item.size}\0${item.color}`) || item.quantity;
+    if (available !== null && available < variantRequested) {
+      throw new HttpError(409, `${product.name} does not have enough stock in size ${item.size || 'one size'} and ${item.color || 'the selected colour'}`);
+    }
     const unitPrice = product.priceKsh;
-    return {
+    lines.push({
       productId: product.id,
       productName: product.name,
       image: product.image,
@@ -93,8 +106,8 @@ export async function quoteCart(items: LineInput[], zoneId: string, db: Queryabl
       quantity: item.quantity,
       unitPrice,
       lineTotal: round(unitPrice * item.quantity),
-    };
-  });
+    });
+  }
   const subtotal = round(lines.reduce((sum, line) => sum + line.lineTotal, 0));
   const shippingCost = subtotal >= FREE_SHIPPING_THRESHOLD ? 0 : zone.cost;
   return {
@@ -156,17 +169,12 @@ async function insertOrder(
       [orderId, line.productId, line.productName, line.image, line.color, line.size, line.quantity, line.unitPrice],
     );
   }
+  for (const line of quote.lines) {
+    const ok = await changeVariantStock(db, line.productId, line.size, line.color, -line.quantity);
+    if (!ok) throw new HttpError(409, 'Stock changed. Review your cart and try again.');
+  }
   for (const [productId, quantity] of qtyByProduct) {
-    const row = locked.rows.find((item) => Number(item.id) === productId);
-    const nextUnits = Number(row?.units_available || 0) - quantity;
-    await db.query(
-      `UPDATE products
-       SET units_available = units_available - $1,
-           sold_count = sold_count + $1,
-           stock_status = $2
-       WHERE id = $3`,
-      [quantity, stockStatus(nextUnits), productId],
-    );
+    await db.query('UPDATE products SET sold_count = sold_count + $1 WHERE id = $2', [quantity, productId]);
   }
   if (userId) {
     await db.query('DELETE FROM cart_items WHERE user_id = $1', [userId]);
@@ -381,20 +389,41 @@ export async function orderByToken(token: string) {
   };
 }
 
+export async function refundPaidOrder(orderId: number, config: AppConfig) {
+  const payment = await pool.query<{ reference: string; status: string; provider: string }>(
+    `SELECT reference, status, provider FROM payments WHERE order_id = $1`,
+    [orderId],
+  );
+  const row = payment.rows[0];
+  if (!row || row.provider !== 'paystack' || row.status !== 'success') return;
+  if (!config.paystackMock) {
+    if (!config.paystackSecretKey) throw new HttpError(503, 'Payment provider is not configured');
+    const response = await fetch('https://api.paystack.co/refund', {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${config.paystackSecretKey}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ transaction: row.reference }),
+    });
+    const payload = (await response.json().catch(() => null)) as { status?: boolean } | null;
+    if (!response.ok || !payload?.status) throw new HttpError(502, 'Paystack could not refund this payment');
+  }
+  await pool.query(
+    `UPDATE payments SET status = 'refunded', refund_reference = $1, updated_at = now() WHERE reference = $2 AND status = 'success'`,
+    [`RF-${row.reference}`, row.reference],
+  );
+}
+
 export async function restoreStock(orderId: number, db: Queryable) {
-  const items = await db.query<{ product_id: number | null; quantity: number }>(
-    `SELECT product_id, quantity FROM order_items WHERE order_id = $1`,
+  const items = await db.query<{ product_id: number | null; quantity: number; size: string | null; color: string | null }>(
+    `SELECT product_id, quantity, size, color FROM order_items WHERE order_id = $1`,
     [orderId],
   );
   for (const item of items.rows) {
     if (!item.product_id) continue;
-    const updated = await db.query<{ units_available: number }>(
-      `UPDATE products SET units_available = units_available + $1 WHERE id = $2 RETURNING units_available`,
-      [item.quantity, item.product_id],
-    );
-    const units = Number(updated.rows[0]?.units_available ?? 0);
-    await db.query('UPDATE products SET stock_status = $1, sold_count = GREATEST(sold_count - $2, 0) WHERE id = $3', [
-      stockStatus(units),
+    await changeVariantStock(db, item.product_id, item.size || '', item.color || '', item.quantity);
+    await db.query('UPDATE products SET sold_count = GREATEST(sold_count - $1, 0) WHERE id = $2', [
       item.quantity,
       item.product_id,
     ]);

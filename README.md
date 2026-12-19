@@ -19,7 +19,10 @@ The security review of the PHP app, and what replaced each issue, is in [`SECURI
 - Shipping zones from the original checkout, with free shipping from KES 20,000
 - Paystack (card and M-PESA) with server-side pricing and verification, plus pay on delivery
 - Customer accounts, order history, and messages to the shop
-- Admin dashboard for products, orders, customers, ads and video, inbox, and activity
+- Admin dashboard for products, orders, customers, ads and video, inbox, contact messages, staff accounts, and activity
+- Password reset by email when SMTP is configured
+- Stock counted per size and colour, with a size chart and catalog pages
+- Order emails for placement, payment, and status changes, and a Paystack refund when a paid order is cancelled
 
 The interface keeps the dark Royals palette (`#080f1a`, cyan `#00d2ff`, blue `#3a7bd5`) and the Exo typeface, with a light theme, clearer type, and a layout that works on a phone.
 

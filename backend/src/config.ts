@@ -21,6 +21,12 @@ export type AppConfig = {
   rateLimitMax: number;
   authRateLimitMax: number;
   trustProxy: boolean;
+  smtpHost: string;
+  smtpPort: number;
+  smtpUser: string;
+  smtpPass: string;
+  smtpFrom: string;
+  appUrl: string;
 };
 
 function required(name: string, minLength = 1): string {
@@ -61,5 +67,11 @@ export function getConfig(): AppConfig {
     rateLimitMax: Number(process.env.RATE_LIMIT_MAX || 300),
     authRateLimitMax: Number(process.env.AUTH_RATE_LIMIT_MAX || 20),
     trustProxy: process.env.TRUST_PROXY === 'true',
+    smtpHost: process.env.SMTP_HOST?.trim() || '',
+    smtpPort: Number(process.env.SMTP_PORT || 587),
+    smtpUser: process.env.SMTP_USER?.trim() || '',
+    smtpPass: process.env.SMTP_PASS || '',
+    smtpFrom: process.env.SMTP_FROM?.trim() || '',
+    appUrl: (process.env.APP_URL || 'http://localhost:5173').replace(/\/$/, ''),
   };
 }

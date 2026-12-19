@@ -57,7 +57,7 @@ export function QuickView({ productId, onClose }: { productId: number | null; on
               <p className="eyebrow">{product.category?.name}</p>
               <h2>{product.name}</h2>
               <p className="price">{ksh(product.priceKsh)}</p>
-              <p className="muted">{stars(product.rating)} · {product.unitsAvailable} in stock</p>
+              <p className="muted">{stars(product.rating)} · {product.variants?.find((variant) => variant.size === size && variant.color === color)?.units ?? product.unitsAvailable} in stock</p>
               <p>{product.description}</p>
               {product.sizes.length > 0 && (
                 <div className="choice">
@@ -79,7 +79,7 @@ export function QuickView({ productId, onClose }: { productId: number | null; on
                 <button
                   type="button"
                   className="btn"
-                  disabled={product.stockStatus === 'out_of_stock'}
+                  disabled={product.stockStatus === 'out_of_stock' || (product.variants?.find((variant) => variant.size === size && variant.color === color)?.units ?? product.unitsAvailable) <= 0}
                   onClick={() => {
                     cart.add({
                       productId: product.id,
@@ -90,7 +90,7 @@ export function QuickView({ productId, onClose }: { productId: number | null; on
                       size,
                       color,
                       quantity: 1,
-                      unitsAvailable: product.unitsAvailable,
+                      unitsAvailable: product.variants?.find((variant) => variant.size === size && variant.color === color)?.units ?? product.unitsAvailable,
                     });
                     onClose();
                   }}

@@ -37,11 +37,11 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
         <button className="btn" type="submit">{mode === 'login' ? 'Login' : 'Register'}</button>
       </form>
       {mode === 'login' ? (
-        <p>New here? <Link to="/register">Create an account</Link></p>
+        <p>New here? <Link to="/register">Create an account</Link> · <Link to="/forgot">Forgot password</Link></p>
       ) : (
         <p>Already registered? <Link to="/login">Login</Link></p>
       )}
-      <p className="muted">Password resets go through the shop WhatsApp or info@royals.co.ke. There is no public admin signup.</p>
+      <p className="muted">There is no public admin signup.</p>
     </div>
   );
 }

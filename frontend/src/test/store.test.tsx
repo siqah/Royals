@@ -22,6 +22,7 @@ const product: Product = {
   images: [],
   sizes: ['40'],
   colors: ['Black'],
+  variants: [{ size: '40', color: 'Black', units: 5 }],
   category: { id: 1, name: 'Nike', slug: 'nike' },
   featured: true,
 };

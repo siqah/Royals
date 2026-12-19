@@ -1,3 +1,4 @@
+import bcrypt from 'bcryptjs';
 import cookieParser from 'cookie-parser';
 import cors from 'cors';
 import crypto from 'crypto';
@@ -20,6 +21,7 @@ import { getProduct, listCategories, listProducts, relatedProducts, suggestProdu
 import {
   fulfillPaystack,
   initializePaystack,
+  refundPaidOrder,
   orderByToken,
   placeCodOrder,
   quoteCart,
@@ -33,6 +35,8 @@ import { pool, withTx } from './db';
 import { HttpError } from './errors';
 import { FREE_SHIPPING_THRESHOLD, SHIPPING_ZONES } from './shipping';
 import './types';
+import { sendMail } from './mail';
+import { changeVariantStock, rebuildStock, variantUnits } from './stock';
 import { saveUpload } from './uploads';
 import { asyncHandler, clientIp, money, parseBody, slugify, stockStatus } from './util';
 
@@ -247,6 +251,42 @@ export function createApp(overrides: Partial<AppConfig> = {}) {
     }
   }));
 
+  app.post('/api/auth/forgot', authLimiter, asyncHandler(async (req, res) => {
+    const body = parseBody<{ email: string }>(z.object({ email: z.string().trim().email().max(255) }), req.body);
+    const user = await pool.query('SELECT id, email FROM users WHERE email = $1', [body.email.toLowerCase()]);
+    let token = '';
+    if (user.rowCount) {
+      token = crypto.randomBytes(32).toString('hex');
+      const hash = crypto.createHash('sha256').update(token).digest('hex');
+      await pool.query('UPDATE password_resets SET used_at = now() WHERE user_id = $1 AND used_at IS NULL', [user.rows[0].id]);
+      await pool.query(
+        `INSERT INTO password_resets (user_id, token_hash, expires_at) VALUES ($1, $2, now() + interval '1 hour')`,
+        [user.rows[0].id, hash],
+      );
+      const link = `${config.appUrl}/reset?token=${token}`;
+      await sendMail(config, user.rows[0].email, 'Reset your Royals password', `Use this link within one hour to choose a new password:\n${link}`);
+    }
+    res.json(config.nodeEnv === 'test' && token ? { ok: true, resetToken: token } : { ok: true });
+  }));
+
+  app.post('/api/auth/reset', authLimiter, asyncHandler(async (req, res) => {
+    const body = parseBody<{ token: string; password: string }>(
+      z.object({ token: z.string().trim().min(20).max(200), password: passwordSchema }),
+      req.body,
+    );
+    const hash = crypto.createHash('sha256').update(body.token).digest('hex');
+    const reset = await pool.query(
+      `SELECT id, user_id FROM password_resets WHERE token_hash = $1 AND used_at IS NULL AND expires_at > now()`,
+      [hash],
+    );
+    if (!reset.rowCount) throw new HttpError(400, 'This reset link is invalid or has expired');
+    const passwordHash = await bcrypt.hash(body.password, config.bcryptRounds);
+    await pool.query('UPDATE users SET password_hash = $1, updated_at = now() WHERE id = $2', [passwordHash, reset.rows[0].user_id]);
+    await pool.query('UPDATE password_resets SET used_at = now() WHERE id = $1', [reset.rows[0].id]);
+    await pool.query('DELETE FROM refresh_tokens WHERE user_id = $1', [reset.rows[0].user_id]);
+    res.json({ ok: true });
+  }));
+
   app.post('/api/auth/login', authLimiter, asyncHandler(async (req, res) => {
     const body = parseBody<{ email: string; password: string }>(
       z.object({ email: z.string().trim().email().max(255), password: z.string().min(1).max(72) }),
@@ -385,6 +425,8 @@ export function createApp(overrides: Partial<AppConfig> = {}) {
         const product = await client.query('SELECT id, units_available FROM products WHERE id = $1', [item.productId]);
         if (!product.rowCount) throw new HttpError(400, 'A product in your cart is no longer available');
         if (Number(product.rows[0].units_available) < item.quantity) throw new HttpError(409, 'Not enough stock');
+        const variant = await variantUnits(client, item.productId, item.size, item.color);
+        if (variant !== null && variant < item.quantity) throw new HttpError(409, 'Not enough stock for that size and colour');
         await client.query(
           `INSERT INTO cart_items (user_id, product_id, color, size, quantity) VALUES ($1, $2, $3, $4, $5)`,
           [req.user!.id, item.productId, item.color, item.size, item.quantity],
@@ -399,6 +441,8 @@ export function createApp(overrides: Partial<AppConfig> = {}) {
     const product = await pool.query('SELECT units_available FROM products WHERE id = $1', [item.productId]);
     if (!product.rowCount) throw new HttpError(404, 'Product not found');
     if (Number(product.rows[0].units_available) < item.quantity) throw new HttpError(409, 'Not enough stock');
+    const variant = await variantUnits(pool, item.productId, item.size, item.color);
+    if (variant !== null && variant < item.quantity) throw new HttpError(409, 'Not enough stock for that size and colour');
     await pool.query(
       `INSERT INTO cart_items (user_id, product_id, color, size, quantity)
        VALUES ($1, $2, $3, $4, $5)
@@ -452,6 +496,7 @@ export function createApp(overrides: Partial<AppConfig> = {}) {
     const body = parseBody<{ items: LineInput[]; shippingZoneId: string; customer: CustomerInput }>(checkoutSchema, req.body);
     const user = await actor(req, config);
     const order = await placeCodOrder(body.items, body.shippingZoneId, body.customer, user?.id ?? null);
+    await sendMail(config, body.customer.email, `Royals order ${order.id}`, `We received your pay-on-delivery order ${order.id}. Total KSh ${order.total.toFixed(2)}. We will deliver to ${body.customer.address}.`);
     await logActivity(user?.id ?? null, user?.role ?? null, 'order', `Pay on delivery order ${order.id}`, { orderId: order.id }, clientIp(req));
     res.status(201).json({ order });
   }));
@@ -466,6 +511,12 @@ export function createApp(overrides: Partial<AppConfig> = {}) {
   app.post('/api/payments/paystack/verify', asyncHandler(async (req, res) => {
     const body = parseBody<{ reference: string }>(z.object({ reference: z.string().trim().min(6).max(120) }), req.body);
     const order = await fulfillPaystack(body.reference, config, 'verify');
+    if (!order.alreadyFulfilled) {
+      const receipt = await pool.query('SELECT customer_email, total FROM orders WHERE id = $1', [order.id]);
+      if (receipt.rowCount) {
+        await sendMail(config, receipt.rows[0].customer_email, `Royals order ${order.id} is paid`, `Payment for order ${order.id} was confirmed. Total KSh ${Number(receipt.rows[0].total).toFixed(2)}.`);
+      }
+    }
     await logActivity(null, null, 'payment', `Paystack payment ${body.reference}`, { orderId: order.id }, clientIp(req));
     res.json({ order });
   }));
@@ -481,6 +532,12 @@ export function createApp(overrides: Partial<AppConfig> = {}) {
       return;
     }
     const order = await fulfillPaystack(event.data.reference, config, 'webhook', event.data);
+    if (!order.alreadyFulfilled) {
+      const receipt = await pool.query('SELECT customer_email, total FROM orders WHERE id = $1', [order.id]);
+      if (receipt.rowCount) {
+        await sendMail(config, receipt.rows[0].customer_email, `Royals order ${order.id} is paid`, `Payment for order ${order.id} was confirmed. Total KSh ${Number(receipt.rows[0].total).toFixed(2)}.`);
+      }
+    }
     res.json({ received: true, orderId: order.id });
   }));
 
@@ -634,6 +691,7 @@ export function createApp(overrides: Partial<AppConfig> = {}) {
     );
     const id = Number(inserted.rows[0].id);
     await writeOptions(id, body.sizes, body.colors);
+    await rebuildStock(pool, id, body.sizes, body.colors, body.unitsAvailable);
     await setFeatured(id, body.featured);
     await logActivity(req.user!.id, 'admin', 'product', `Added ${body.name}`, { productId: id }, clientIp(req));
     res.status(201).json({ product: await getProduct(String(id)) });
@@ -655,6 +713,7 @@ export function createApp(overrides: Partial<AppConfig> = {}) {
       [body.name, body.description, body.priceKsh, body.unitsAvailable, category.rows[0].id, body.genderCategory, stockStatus(body.unitsAvailable), body.rating ?? null, id],
     );
     await writeOptions(id, body.sizes, body.colors);
+    await rebuildStock(pool, id, body.sizes, body.colors, body.unitsAvailable);
     await setFeatured(id, body.featured);
     await logActivity(req.user!.id, 'admin', 'product', `Updated ${body.name}`, { productId: id }, clientIp(req));
     res.json({ product: await getProduct(String(id)) });
@@ -718,30 +777,26 @@ export function createApp(overrides: Partial<AppConfig> = {}) {
       z.object({ status: z.enum(['pending', 'paid', 'processing', 'shipped', 'delivered', 'cancelled']) }),
       req.body,
     );
+    if (body.status === 'cancelled') await refundPaidOrder(id, config);
     const updated = await withTx(async (client) => {
-      const current = await client.query('SELECT id, status FROM orders WHERE id = $1 FOR UPDATE', [id]);
+      const current = await client.query('SELECT id, status, customer_email FROM orders WHERE id = $1 FOR UPDATE', [id]);
       if (!current.rowCount) throw new HttpError(404, 'Order not found');
       const previous = current.rows[0].status as string;
+      if (previous === 'cancelled' && body.status !== 'cancelled') {
+        const payment = await client.query(`SELECT status FROM payments WHERE order_id = $1`, [id]);
+        if (payment.rows[0]?.status === 'refunded') throw new HttpError(409, 'A refunded order cannot be reopened');
+      }
       if (previous !== 'cancelled' && body.status === 'cancelled') await restoreStock(id, client);
       if (previous === 'cancelled' && body.status !== 'cancelled') {
-        const items = await client.query<{ product_id: number | null; quantity: number }>(
-          'SELECT product_id, quantity FROM order_items WHERE order_id = $1',
+        const items = await client.query<{ product_id: number | null; quantity: number; size: string | null; color: string | null }>(
+          'SELECT product_id, quantity, size, color FROM order_items WHERE order_id = $1',
           [id],
         );
         for (const item of items.rows) {
           if (!item.product_id) continue;
-          const product = await client.query<{ units_available: number }>(
-            'SELECT units_available FROM products WHERE id = $1 FOR UPDATE',
-            [item.product_id],
-          );
-          if (Number(product.rows[0]?.units_available ?? 0) < Number(item.quantity)) {
-            throw new HttpError(409, 'Not enough stock to reopen this order');
-          }
-          const next = Number(product.rows[0].units_available) - Number(item.quantity);
-          await client.query(
-            'UPDATE products SET units_available = units_available - $1, sold_count = sold_count + $1, stock_status = $2 WHERE id = $3',
-            [item.quantity, stockStatus(next), item.product_id],
-          );
+          const ok = await changeVariantStock(client, item.product_id, item.size || '', item.color || '', -Number(item.quantity));
+          if (!ok) throw new HttpError(409, 'Not enough stock to reopen this order');
+          await client.query('UPDATE products SET sold_count = sold_count + $1 WHERE id = $2', [item.quantity, item.product_id]);
         }
       }
       const row = await client.query(
@@ -750,6 +805,7 @@ export function createApp(overrides: Partial<AppConfig> = {}) {
       );
       return row.rows[0];
     });
+    await sendMail(config, String(updated.customer_email), `Royals order ${id} is ${body.status}`, `Your order ${id} is now ${body.status}.`);
     await logActivity(req.user!.id, 'admin', 'order', `Order ${id} marked ${body.status}`, { orderId: id }, clientIp(req));
     res.json({ order: orderMapper({ ...updated, items: [] }) });
   }));
@@ -795,7 +851,6 @@ export function createApp(overrides: Partial<AppConfig> = {}) {
       }),
       req.body,
     );
-    const bcrypt = await import('bcryptjs');
     const hash = await bcrypt.hash(body.password, config.bcryptRounds);
     try {
       const inserted = await pool.query(

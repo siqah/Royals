@@ -53,6 +53,11 @@ export function Layout({ children }: { children: ReactNode }) {
             <Link to="/?section=new">New arrivals</Link>
             <Link to="/?gender=men">Men</Link>
             <Link to="/?gender=women">Women</Link>
+            <Link to="/?gender=children">Children</Link>
+            <Link to="/?gender=unisex">Unisex</Link>
+            <Link to="/?gender=casual">Casual</Link>
+            <Link to="/?gender=formal">Formal</Link>
+            <Link to="/?gender=sports">Sports</Link>
             <a href="/#brands">Shop by brand</a>
             <Link to="/contact">Contact</Link>
           </nav>
@@ -95,6 +100,12 @@ export function Layout({ children }: { children: ReactNode }) {
             <Link to="/?section=new" onClick={() => setOpen(false)}>New arrivals</Link>
             <Link to="/?gender=men" onClick={() => setOpen(false)}>Men</Link>
             <Link to="/?gender=women" onClick={() => setOpen(false)}>Women</Link>
+            <Link to="/?gender=children" onClick={() => setOpen(false)}>Children</Link>
+            <Link to="/?gender=unisex" onClick={() => setOpen(false)}>Unisex</Link>
+            <Link to="/?gender=casual" onClick={() => setOpen(false)}>Casual</Link>
+            <Link to="/?gender=formal" onClick={() => setOpen(false)}>Formal</Link>
+            <Link to="/?gender=sports" onClick={() => setOpen(false)}>Sports</Link>
+            <Link to="/size-chart" onClick={() => setOpen(false)}>Size chart</Link>
             <a href="/#brands" onClick={() => setOpen(false)}>Shop by brand</a>
             <Link to="/contact" onClick={() => setOpen(false)}>Contact</Link>
             <Link to="/cart" onClick={() => setOpen(false)}>Cart</Link>
@@ -117,6 +128,7 @@ export function Layout({ children }: { children: ReactNode }) {
             <NavLink to="/shipping">Shipping</NavLink>
             <NavLink to="/returns">Returns</NavLink>
             <NavLink to="/faq">FAQs</NavLink>
+            <NavLink to="/size-chart">Size chart</NavLink>
             <NavLink to="/privacy">Privacy</NavLink>
             <NavLink to="/contact">Contact</NavLink>
           </div>

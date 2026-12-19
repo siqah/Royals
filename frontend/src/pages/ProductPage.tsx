@@ -43,7 +43,9 @@ export function ProductPage() {
 
   if (error) return <p className="error wrap" role="alert">{error}</p>;
   if (!product) return <p className="wrap" role="status">Loading product…</p>;
-  const soldOut = product.stockStatus === 'out_of_stock';
+  const variantUnits = product.variants?.find((variant) => variant.size === size && variant.color === color)?.units;
+  const available = variantUnits ?? product.unitsAvailable;
+  const soldOut = product.stockStatus === 'out_of_stock' || available <= 0;
 
   return (
     <div className="wrap">
@@ -60,13 +62,14 @@ export function ProductPage() {
           <p className="price">{ksh(product.priceKsh)}</p>
           <p className="muted">{stars(product.rating)} · {product.soldCount} sold</p>
           <p className={`stock ${product.stockStatus}`}>
-            {soldOut ? 'Out of stock' : product.stockStatus === 'low_stock' ? `Low stock: ${product.unitsAvailable} left` : 'In stock'}
+            {soldOut ? 'Out of stock' : available <= 5 ? `Low stock: ${available} left` : 'In stock'}
           </p>
           <p>{product.description}</p>
           {product.sizes.length > 0 && <Choice label="Size" options={product.sizes} value={size} onChange={setSize} />}
+          <p><Link to="/size-chart">Size chart</Link></p>
           {product.colors.length > 0 && <Choice label="Colour" options={product.colors} value={color} onChange={setColor} />}
           <label className="qty">Quantity
-            <input type="number" min={1} max={Math.min(20, product.unitsAvailable || 1)} value={quantity} onChange={(event) => setQuantity(Number(event.target.value))} />
+            <input type="number" min={1} max={Math.min(20, available || 1)} value={quantity} onChange={(event) => setQuantity(Number(event.target.value))} />
           </label>
           <div className="hero-actions">
             <button
@@ -76,7 +79,7 @@ export function ProductPage() {
               onClick={() => {
                 cart.add({
                   productId: product.id, slug: product.slug, name: product.name, image: product.image,
-                  priceKsh: product.priceKsh, size, color, quantity, unitsAvailable: product.unitsAvailable,
+                  priceKsh: product.priceKsh, size, color, quantity, unitsAvailable: available,
                 });
                 setNotice('Added to cart');
               }}

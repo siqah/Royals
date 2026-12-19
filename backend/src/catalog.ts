@@ -26,6 +26,7 @@ export type Product = {
   image: string | null;
   sizes: string[];
   colors: string[];
+  variants: { size: string; color: string; units: number }[];
 };
 
 const PRODUCT_FROM = `
@@ -38,7 +39,11 @@ const PRODUCT_FROM = `
            FROM product_images i WHERE i.product_id = p.id
          ), '[]'::json) AS images,
          COALESCE((SELECT json_agg(s.size ORDER BY s.size) FROM product_sizes s WHERE s.product_id = p.id), '[]'::json) AS sizes,
-         COALESCE((SELECT json_agg(col.color ORDER BY col.color) FROM product_colors col WHERE col.product_id = p.id), '[]'::json) AS colors
+         COALESCE((SELECT json_agg(col.color ORDER BY col.color) FROM product_colors col WHERE col.product_id = p.id), '[]'::json) AS colors,
+         COALESCE((
+           SELECT json_agg(json_build_object('size', st.size, 'color', st.color, 'units', st.units) ORDER BY st.size, st.color)
+           FROM product_stock st WHERE st.product_id = p.id
+         ), '[]'::json) AS variants
   FROM products p
   LEFT JOIN categories c ON c.id = p.category_id
 `;
@@ -68,6 +73,11 @@ export function mapProduct(row: QueryResultRow): Product {
     image: primary?.path ?? null,
     sizes: (row.sizes || []) as string[],
     colors: (row.colors || []) as string[],
+    variants: ((row.variants || []) as { size: string; color: string; units: number }[]).map((variant) => ({
+      size: variant.size,
+      color: variant.color,
+      units: Number(variant.units),
+    })),
   };
 }
 
@@ -101,7 +111,11 @@ export async function listProducts(filters: ListFilters, db: Queryable = pool) {
   }
   if (filters.gender && filters.gender !== 'all') {
     params.push(filters.gender.toLowerCase());
-    where.push(`(p.gender_category = $${params.length} OR p.gender_category IN ('all', 'unisex'))`);
+    if (filters.gender === 'men' || filters.gender === 'women') {
+      where.push(`(p.gender_category = $${params.length} OR p.gender_category = 'all')`);
+    } else {
+      where.push(`p.gender_category = $${params.length}`);
+    }
   }
   if (filters.section === 'featured') {
     where.push('EXISTS (SELECT 1 FROM featured_products f WHERE f.product_id = p.id)');
