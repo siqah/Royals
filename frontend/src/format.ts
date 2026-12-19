@@ -1,5 +1,5 @@
 export function ksh(value: number) {
-  return `KES ${Math.round(value).toLocaleString('en-US')}`;
+  return `KSh${Math.round(value).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 }
 
 export function asset(path: string | null | undefined) {

@@ -14,7 +14,7 @@ export function AboutPage() {
       <div className="cards-3">
         <article><h2>Mission</h2><p>Curate footwear and accessories and make the shopping experience feel personal.</p></article>
         <article><h2>Vision</h2><p>Be East Africa’s most trusted name for premium sneakers, known for quality and service.</p></article>
-        <article><h2>Promise</h2><p>Every pair on Royals is listed with its real price in KES, real sizes, and real stock.</p></article>
+        <article><h2>Promise</h2><p>Every pair on Royals is listed with its real price in KSh, real sizes, and real stock.</p></article>
       </div>
     </div>
   );
@@ -22,7 +22,7 @@ export function AboutPage() {
 
 export function ServicesPage() {
   const services = [
-    ['Nairobi delivery', 'Zone pricing from KES 200, and free shipping once an order reaches KES 20,000.'],
+    ['Nairobi delivery', 'Zone pricing from KSh200.00, and free shipping once an order reaches KSh20,000.00.'],
     ['Card and M-PESA', 'Paystack confirms the payment on the server before an order is marked paid.'],
     ['Pay on delivery', 'Still available. The order stays pending until it is handed over.'],
     ['Easy returns', 'Contact the shop within 7 days if a pair is unworn and you need a return.'],
@@ -80,7 +80,7 @@ export function ShippingPage() {
   return (
     <div className="wrap prose">
       <h1>Shipping</h1>
-      <p>Delivery fees follow the same Nairobi zones the old checkout used. Orders of KES 20,000 and above ship free.</p>
+      <p>Delivery fees follow the same Nairobi zones the old checkout used. Orders of KSh20,000.00 and above ship free.</p>
       <ul>{zones.map((zone) => <li key={zone.id}><strong>{zone.name}</strong> — {ksh(zone.cost)}. {zone.areas}</li>)}</ul>
     </div>
   );

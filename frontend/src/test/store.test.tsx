@@ -56,6 +56,9 @@ describe('Royals storefront', () => {
           user: { id: 2, name: 'Amina', email: 'amina@example.com', phone: null, address: null, role: 'customer', createdAt: '' },
         });
       }
+      if (url.includes('/api/products/')) {
+        return json({ product, related: [] });
+      }
       if (url.includes('/api/home')) {
         return json({ featured: [product], newest: [], recommended: [], categories: [product.category], ads: [] });
       }
@@ -84,7 +87,8 @@ describe('Royals storefront', () => {
   it('shows featured sneakers and adds one to the cart', async () => {
     renderAt('/');
     expect(await screen.findByRole('heading', { name: 'Nike Portal' })).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Add' }));
+    fireEvent.click(screen.getAllByRole('button', { name: 'Choose options' })[0]);
+    fireEvent.click(await screen.findByRole('button', { name: 'Add to cart' }));
     expect(screen.getByRole('link', { name: /Cart, 1 items/ })).toBeInTheDocument();
   });
 
@@ -101,7 +105,7 @@ describe('Royals storefront', () => {
     fireEvent.change(screen.getByLabelText('Delivery address'), { target: { value: 'Kilimani, Nairobi' } });
     fireEvent.click(screen.getByRole('button', { name: 'Continue to shipping' }));
     expect(await screen.findByText('Nairobi Zone E')).toBeInTheDocument();
-    expect(screen.getByText('KES 3,400')).toBeInTheDocument();
+    expect(screen.getByText('KSh3,400.00')).toBeInTheDocument();
   });
 
   it('blocks the admin dashboard for a customer', async () => {

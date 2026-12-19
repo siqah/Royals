@@ -149,10 +149,11 @@ function art(label: string, accent: string) {
   const safe = label.replace(/[&<>"]/g, '');
   return `<?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" width="800" height="800" viewBox="0 0 800 800">
-  <rect width="800" height="800" fill="#0e1726"/>
-  <rect x="48" y="48" width="704" height="704" rx="40" fill="none" stroke="${accent}" stroke-width="6"/>
-  <path d="M150 500c50-120 120-180 220-190 90-8 170 30 250 90 28 22 40 58 18 92-36 18-110 28-180 10-100-26-180-8-240 30-36 22-90 8-68-32z" fill="${accent}"/>
-  <text x="72" y="160" fill="#f5f5f5" font-family="Arial, sans-serif" font-size="42">${safe}</text>
+  <rect width="800" height="800" fill="#f3f3f3"/>
+  <ellipse cx="400" cy="560" rx="230" ry="28" fill="#e4e4e4"/>
+  <path d="M150 470c40-90 110-150 210-165 95-14 175 22 255 88 30 24 42 62 16 96-40 16-112 24-186 8-98-22-176-8-236 28-38 22-92 6-59-55z" fill="${accent}"/>
+  <path d="M210 455c70-20 150-8 230 18" fill="none" stroke="#ffffff" stroke-width="10" stroke-linecap="round"/>
+  <text x="400" y="700" text-anchor="middle" fill="#555" font-family="Georgia, serif" font-size="36">${safe}</text>
 </svg>`;
 }
 

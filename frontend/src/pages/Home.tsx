@@ -20,7 +20,6 @@ export function HomePage() {
   const [recommended, setRecommended] = useState<Product[]>([]);
   const [results, setResults] = useState<Product[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
-  const [ads, setAds] = useState<{ id: number; path: string; name: string }[]>([]);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
   const [quickId, setQuickId] = useState<number | null>(null);
@@ -39,13 +38,12 @@ export function HomePage() {
       }).toString()}`).then((data) => {
         if (!cancel) setResults(data.products);
       })
-      : api<{ featured: Product[]; newest: Product[]; recommended: Product[]; categories: Category[]; ads: { id: number; path: string; name: string }[] }>('/api/home').then((data) => {
+      : api<{ featured: Product[]; newest: Product[]; recommended: Product[]; categories: Category[] }>('/api/home').then((data) => {
         if (cancel) return;
         setFeatured(data.featured);
         setNewest(data.newest);
         setRecommended(data.recommended);
         setCategories(data.categories);
-        setAds(data.ads);
       });
     request.catch((reason: Error) => {
       if (!cancel) setError(reason.message);
@@ -57,45 +55,76 @@ export function HomePage() {
     };
   }, [search, brand, gender, section, filtered]);
 
+  const pool = [...featured, ...newest, ...recommended];
+  const brandTiles = ['nike', 'adidas', 'newbalance', 'jordan', 'puma', 'vans'].filter((slug) => (
+    categories.length === 0 || categories.some((category) => category.slug === slug) || brands.includes(slug)
+  ));
+
   return (
-    <div className="wrap">
-      <section className="hero">
-        <p className="eyebrow">Nairobi · pay with card or M-PESA</p>
-        <h1>Quality sneakers, chosen for the city.</h1>
-        <p>Royals is the BrandX store. Nike, Jordan, Adidas, New Balance and the rest of the wall, with Nairobi delivery from KES 200.</p>
-        <div className="hero-actions">
-          <Link className="btn" to="/?section=new">Shop new arrivals</Link>
-          <Link className="btn btn-ghost" to="/?section=featured">Featured pairs</Link>
-        </div>
-      </section>
-      {ads[0] && <img className="banner" src={asset(ads[0].path)} alt={ads[0].name} />}
-      {loading && <p role="status">Loading the wall…</p>}
-      {error && <p className="error" role="alert">{error}</p>}
-      {filtered && !loading && (
-        <section>
-          <h2>{search ? `Results for “${search}”` : brand ? brandsLabel(brand) : gender ? gender : section}</h2>
-          {results.length === 0 ? <p className="empty">Nothing matches that filter yet.</p> : (
-            <div className="grid">{results.map((product) => <ProductCard key={product.id} product={product} onQuickView={(item) => setQuickId(item.id)} />)}</div>
-          )}
+    <>
+      {!filtered && (
+        <section className="hero">
+          <div>
+            <h1>New arrivals</h1>
+            <p>Shop our latest collection</p>
+            <Link className="btn btn-ghost" to="/?section=new">Shop now</Link>
+          </div>
         </section>
       )}
-      {!filtered && !loading && (
-        <>
-          <Section title="Featured" href="/?section=featured" products={featured} onQuick={(id) => setQuickId(id)} />
-          <Section title="New arrivals" href="/?section=new" products={newest} onQuick={(id) => setQuickId(id)} />
+      <div className="wrap">
+        {loading && <p role="status">Loading the wall…</p>}
+        {error && <p className="error" role="alert">{error}</p>}
+        {filtered && !loading && (
           <section>
-            <h2>Top brands</h2>
-            <div className="brands">
-              {(categories.length ? categories.map((category) => category.slug) : brands).map((slug) => (
-                <Link key={slug} to={`/?brand=${slug}`} className="brand">{label(slug)}</Link>
-              ))}
+            <div className="section-head">
+              <h2>{search ? `Results for “${search}”` : brand ? brandsLabel(brand) : gender ? gender : section}</h2>
             </div>
+            {results.length === 0 ? <p className="empty">Nothing matches that filter yet.</p> : (
+              <div className="grid">{results.map((product) => <ProductCard key={product.id} product={product} onQuickView={(item) => setQuickId(item.id)} />)}</div>
+            )}
           </section>
-          <Section title="Recommended" href="/?section=recommended" products={recommended} onQuick={(id) => setQuickId(id)} />
-        </>
+        )}
+        {!filtered && !loading && (
+          <>
+            <Section title="Best selling" href="/?section=featured" products={featured} onQuick={(id) => setQuickId(id)} />
+            <Section title="New arrivals" href="/?section=new" products={newest} onQuick={(id) => setQuickId(id)} />
+          </>
+        )}
+      </div>
+      {!filtered && !loading && (
+        <section className="lifestyle">
+          <div>
+            <h2>Time to step out</h2>
+            <p>Nairobi delivery from KSh200.00</p>
+            <Link className="btn btn-ghost" to="/?section=recommended">Shop now</Link>
+          </div>
+        </section>
       )}
-      <QuickView productId={quickId} onClose={() => setQuickId(null)} />
-    </div>
+      <div className="wrap">
+        {!filtered && !loading && (
+          <>
+            <section id="brands">
+              <div className="section-head"><h2>Shop by brand</h2></div>
+              <div className="brand-grid">
+                {brandTiles.map((slug) => {
+                  const match = pool.find((product) => product.category?.slug === slug);
+                  return (
+                    <Link key={slug} to={`/?brand=${slug}`} className="brand-tile">
+                      <span className="tile-photo">
+                        {match?.image ? <img src={asset(match.image)} alt="" /> : <span className="art">{label(slug)}</span>}
+                      </span>
+                      <span>{label(slug)} →</span>
+                    </Link>
+                  );
+                })}
+              </div>
+            </section>
+            <Section title="Recommended" href="/?section=recommended" products={recommended} onQuick={(id) => setQuickId(id)} />
+          </>
+        )}
+        <QuickView productId={quickId} onClose={() => setQuickId(null)} />
+      </div>
+    </>
   );
 }
 
@@ -105,9 +134,9 @@ function Section({ title, href, products, onQuick }: { title: string; href: stri
     <section>
       <div className="section-head">
         <h2>{title}</h2>
-        <Link to={href}>View all</Link>
       </div>
       <div className="grid">{products.map((product) => <ProductCard key={product.id} product={product} onQuickView={(item) => onQuick(item.id)} />)}</div>
+      <div className="view-all"><Link className="btn" to={href}>View all</Link></div>
     </section>
   );
 }

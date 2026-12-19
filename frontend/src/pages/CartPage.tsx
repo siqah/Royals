@@ -40,7 +40,7 @@ export function CartPage() {
       </ul>
       <div className="summary">
         <p>Subtotal <strong>{ksh(cart.subtotal)}</strong></p>
-        <p className="muted">Shipping is confirmed at checkout. Orders of KES 20,000 and above ship free.</p>
+        <p className="muted">Shipping is confirmed at checkout. Orders of KSh20,000.00 and above ship free.</p>
         <Link className="btn" to="/checkout">Checkout</Link>
       </div>
     </div>

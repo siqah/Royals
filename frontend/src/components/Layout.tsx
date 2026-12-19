@@ -5,17 +5,6 @@ import { useAuth } from '../auth';
 import { useCart } from '../cart';
 import { asset, ksh } from '../format';
 
-const genders = [
-  ['', 'All'],
-  ['men', 'Men'],
-  ['women', 'Women'],
-  ['children', 'Children'],
-  ['unisex', 'Unisex'],
-  ['casual', 'Casual'],
-  ['formal', 'Formal'],
-  ['sports', 'Sports'],
-] as const;
-
 export function Layout({ children }: { children: ReactNode }) {
   const { user, logout } = useAuth();
   const cart = useCart();
@@ -23,7 +12,7 @@ export function Layout({ children }: { children: ReactNode }) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
   const [suggestions, setSuggestions] = useState<{ id: number; name: string; slug: string; priceKsh: number; image: string | null }[]>([]);
-  const [theme, setTheme] = useState(() => localStorage.getItem('royals.theme') || 'dark');
+  const [theme, setTheme] = useState(() => localStorage.getItem('royals.theme') || 'light');
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
@@ -58,10 +47,15 @@ export function Layout({ children }: { children: ReactNode }) {
           <button type="button" className="icon-btn ham" aria-expanded={open} aria-label="Open menu" onClick={() => setOpen((value) => !value)}>
             <span /><span /><span />
           </button>
-          <Link to="/" className="logo" aria-label="Royals home">
-            <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3l3.2 7.2H27l-6 4.6 2.3 7.2L16 18.2 8.7 22l2.3-7.2-6-4.6h7.8z" /></svg>
-            ROYALS
-          </Link>
+          <Link to="/" className="logo" aria-label="Royals home">ROYALS</Link>
+          <nav className="nav-links" aria-label="Shop">
+            <Link to="/">Home</Link>
+            <Link to="/?section=new">New arrivals</Link>
+            <Link to="/?gender=men">Men</Link>
+            <Link to="/?gender=women">Women</Link>
+            <a href="/#brands">Shop by brand</a>
+            <Link to="/contact">Contact</Link>
+          </nav>
           <form className="search" role="search" onSubmit={onSearch}>
             <label className="sr" htmlFor="search">Search sneakers</label>
             <input id="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search Nike, Jordan, Samba…" autoComplete="off" />
@@ -81,10 +75,10 @@ export function Layout({ children }: { children: ReactNode }) {
           </form>
           <nav className="header-links" aria-label="Account">
             <Link to="/cart" className="icon-link" aria-label={`Cart, ${cart.count} items`}>
-              Cart <span className="count">{cart.count}</span>
+              Cart ({cart.count})
             </Link>
-            {user ? <button type="button" className="btn btn-ghost" onClick={() => void logout()}>Logout</button> : <Link className="btn btn-ghost" to="/login">Login</Link>}
-            <button type="button" className="icon-btn" aria-label="Toggle colour theme" onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}>
+            {user ? <button type="button" className="icon-link" onClick={() => void logout()}>Logout</button> : <Link className="icon-link" to="/login">Login</Link>}
+            <button type="button" className="icon-link" aria-label="Toggle colour theme" onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}>
               {theme === 'dark' ? 'Light' : 'Dark'}
             </button>
           </nav>
@@ -93,7 +87,16 @@ export function Layout({ children }: { children: ReactNode }) {
       {open && (
         <div className="drawer" role="dialog" aria-label="Menu" onClick={() => setOpen(false)}>
           <nav onClick={(event) => event.stopPropagation()}>
+            <form className="search drawer-search" role="search" onSubmit={(event) => { onSearch(event); setOpen(false); }}>
+              <label className="sr" htmlFor="search-mobile">Search sneakers</label>
+              <input id="search-mobile" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search Nike, Jordan, Samba…" autoComplete="off" />
+            </form>
             <Link to="/" onClick={() => setOpen(false)}>Home</Link>
+            <Link to="/?section=new" onClick={() => setOpen(false)}>New arrivals</Link>
+            <Link to="/?gender=men" onClick={() => setOpen(false)}>Men</Link>
+            <Link to="/?gender=women" onClick={() => setOpen(false)}>Women</Link>
+            <a href="/#brands" onClick={() => setOpen(false)}>Shop by brand</a>
+            <Link to="/contact" onClick={() => setOpen(false)}>Contact</Link>
             <Link to="/cart" onClick={() => setOpen(false)}>Cart</Link>
             <Link to="/orders" onClick={() => setOpen(false)}>My orders</Link>
             <Link to="/about" onClick={() => setOpen(false)}>About us</Link>
@@ -104,43 +107,32 @@ export function Layout({ children }: { children: ReactNode }) {
           </nav>
         </div>
       )}
-      <div className="gender-bar" aria-label="Shop by category">
-        {genders.map(([value, label]) => (
-          <Link key={label} to={value ? `/?gender=${value}` : '/'} className="chip">{label}</Link>
-        ))}
-      </div>
       <main id="content">{children}</main>
       <footer className="footer">
-        <div>
-          <h2>About Royals</h2>
-          <p>Your premier destination for quality sneakers in Kenya. Latest styles from top brands, priced in KES.</p>
-        </div>
-        <div>
-          <h2>Quick links</h2>
-          <NavLink to="/">Home</NavLink>
-          <NavLink to="/?section=new">New arrivals</NavLink>
-          <NavLink to="/about">About us</NavLink>
-          <NavLink to="/contact">Contact</NavLink>
-        </div>
-        <div>
-          <h2>Customer service</h2>
-          <NavLink to="/faq">FAQs</NavLink>
-          <NavLink to="/shipping">Shipping</NavLink>
-          <NavLink to="/returns">Returns</NavLink>
-          <NavLink to="/privacy">Privacy</NavLink>
-        </div>
-        <div>
-          <h2>Contact</h2>
-          <a href="tel:+254795786918">+254 795 786 918</a>
-          <a href="mailto:info@royals.co.ke">info@royals.co.ke</a>
-          <p className="social">
-            <a href="https://www.instagram.com/top_brand_x">Instagram</a>
-            <a href="https://wa.me/254795786918">WhatsApp</a>
-            <a href="https://facebook.com/brandxkenya">Facebook</a>
-          </p>
+        <div className="footer-inner">
+          <div>
+            <h2>Quick links</h2>
+            <NavLink to="/">Home</NavLink>
+            <NavLink to="/?section=new">New arrivals</NavLink>
+            <NavLink to="/shipping">Shipping</NavLink>
+            <NavLink to="/returns">Returns</NavLink>
+            <NavLink to="/faq">FAQs</NavLink>
+            <NavLink to="/privacy">Privacy</NavLink>
+            <NavLink to="/contact">Contact</NavLink>
+          </div>
+          <div>
+            <h2>We are all about sneakers</h2>
+            <p className="about">Royals is the BrandX sneaker shop in Kenya. Latest styles from Nike, Jordan, Adidas, New Balance and more, priced in KSh and delivered across Nairobi.</p>
+            <p className="social">
+              <a href="https://www.instagram.com/top_brand_x">Instagram</a>
+              <a href="https://facebook.com/brandxkenya">Facebook</a>
+              <a href="tel:+254795786918">+254 795 786 918</a>
+            </p>
+          </div>
         </div>
         <p className="legal">© 2024–2026 Royals Online Store. The BrandX sneaker shop.</p>
       </footer>
+      <a className="wa" href="https://wa.me/254795786918" aria-label="Chat on WhatsApp">WA</a>
     </div>
   );
 }
