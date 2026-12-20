@@ -1,6 +1,6 @@
-# Royals
+# Grenel Boutique
 
-Royals is the BrandX sneaker shop: a Nairobi storefront for Nike, Jordan, Adidas, New Balance, and the other brands that were on the original wall. Prices are in KES. Delivery uses the same Nairobi zones. Customers can pay with card or M-PESA through Paystack, or pay on delivery.
+Grenel Boutique is a Nairobi shop for women’s clothes: dresses, tops, skirts, trousers, co-ords, occasion wear, outerwear, and accessories. Prices are in KES. Delivery uses the Nairobi zones. Customers can pay with card or M-PESA through Paystack, or pay on delivery. The sample catalog is there so the shop can be browsed now. The owner adds new pieces from the admin dashboard.
 
 The legacy PHP site is archived in [`legacy/`](legacy/README.md). The running app is:
 
@@ -12,7 +12,7 @@ The security review of the PHP app, and what replaced each issue, is in [`SECURI
 
 ## What the shop does
 
-- Home with featured pairs, new arrivals, recommended pairs, brand filters, and gender filters (men, women, children, unisex, casual, formal, sports)
+- Home with featured pieces, new arrivals, recommended pieces, and collection filters for women’s clothes
 - Search with suggestions and quick view
 - Product pages with sizes, colours, stock, ratings, and optional video
 - Cart, wishlist, and a four-step checkout
@@ -25,7 +25,7 @@ The security review of the PHP app, and what replaced each issue, is in [`SECURI
 - Order emails for placement, payment, and status changes, and a Paystack refund when a paid order is cancelled
 - In-store till at `/pos` for cash, M-PESA, card, and split payments, with Kenyan phone numbers, 16% VAT receipts, KRA PIN fields, held sales, returns, voids, and a Nairobi daily report
 
-The interface keeps the dark Royals palette (`#080f1a`, cyan `#00d2ff`, blue `#3a7bd5`) and the Exo typeface, with a light theme, clearer type, and a layout that works on a phone.
+The interface uses a light boutique layout, Libre Baskerville headings, and a layout that works on a phone.
 
 ## Local setup
 

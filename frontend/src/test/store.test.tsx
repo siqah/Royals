@@ -8,22 +8,22 @@ import type { Product } from '../types';
 
 const product: Product = {
   id: 1,
-  name: 'Nike Portal',
-  slug: 'nike-portal',
-  description: 'Layered street runner',
-  priceKsh: 3200,
+  name: 'Ivory Silk Midi Dress',
+  slug: 'ivory-silk-midi-dress',
+  description: 'A fluid silk midi dress',
+  priceKsh: 8900,
   unitsAvailable: 5,
   stockStatus: 'in_stock',
-  genderCategory: 'men',
-  rating: 4.6,
+  genderCategory: 'women',
+  rating: 4.8,
   soldCount: 8,
   videoPath: null,
   image: null,
   images: [],
-  sizes: ['40'],
-  colors: ['Black'],
-  variants: [{ size: '40', color: 'Black', units: 5 }],
-  category: { id: 1, name: 'Nike', slug: 'nike' },
+  sizes: ['M'],
+  colors: ['Ivory'],
+  variants: [{ size: 'M', color: 'Ivory', units: 5 }],
+  category: { id: 1, name: 'Dresses', slug: 'dresses' },
   featured: true,
 };
 
@@ -46,7 +46,7 @@ function renderAt(path: string) {
   );
 }
 
-describe('Royals storefront', () => {
+describe('Grenel Boutique storefront', () => {
   beforeEach(() => {
     localStorage.clear();
     vi.stubGlobal('fetch', vi.fn((input: RequestInfo) => {
@@ -75,9 +75,9 @@ describe('Royals storefront', () => {
       if (url.includes('/api/checkout/quote')) {
         return json({
           lines: [],
-          subtotal: 3200,
+          subtotal: 8900,
           shippingCost: 200,
-          total: 3400,
+          total: 9100,
           zone: { id: 'nairobi-e', name: 'Nairobi Zone E', areas: 'Kilimani', cost: 200 },
         });
       }
@@ -85,9 +85,9 @@ describe('Royals storefront', () => {
     }));
   });
 
-  it('shows featured sneakers and adds one to the cart', async () => {
+  it('shows featured clothes and adds one to the cart', async () => {
     renderAt('/');
-    expect(await screen.findByRole('heading', { name: 'Nike Portal' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Ivory Silk Midi Dress' })).toBeInTheDocument();
     fireEvent.click(screen.getAllByRole('button', { name: 'Choose options' })[0]);
     fireEvent.click(await screen.findByRole('button', { name: 'Add to cart' }));
     expect(screen.getByRole('link', { name: /Cart, 1 items/ })).toBeInTheDocument();
@@ -95,8 +95,8 @@ describe('Royals storefront', () => {
 
   it('walks checkout from contact details to Nairobi shipping', async () => {
     localStorage.setItem('royals.cart', JSON.stringify([{
-      productId: 1, slug: 'nike-portal', name: 'Nike Portal', image: null, priceKsh: 3200,
-      size: '40', color: 'Black', quantity: 1, unitsAvailable: 5,
+      productId: 1, slug: 'ivory-silk-midi-dress', name: 'Ivory Silk Midi Dress', image: null, priceKsh: 8900,
+      size: 'M', color: 'Ivory', quantity: 1, unitsAvailable: 5,
     }]));
     renderAt('/checkout');
     expect(await screen.findByRole('heading', { name: 'Checkout' })).toBeInTheDocument();
@@ -106,7 +106,7 @@ describe('Royals storefront', () => {
     fireEvent.change(screen.getByLabelText('Delivery address'), { target: { value: 'Kilimani, Nairobi' } });
     fireEvent.click(screen.getByRole('button', { name: 'Continue to shipping' }));
     expect(await screen.findByText('Nairobi Zone E')).toBeInTheDocument();
-    expect(screen.getByText('KSh3,400.00')).toBeInTheDocument();
+    expect(screen.getByText('KSh9,100.00')).toBeInTheDocument();
   });
 
   it('blocks the admin dashboard for a customer', async () => {

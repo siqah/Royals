@@ -22,25 +22,25 @@ async function reset() {
 
 async function createProduct(units = 8, price = 3200) {
   const category = await pool.query(
-    `INSERT INTO categories (name, slug) VALUES ('Nike', 'nike')
+    `INSERT INTO categories (name, slug) VALUES ('Dresses', 'dresses')
      ON CONFLICT (slug) DO UPDATE SET name = EXCLUDED.name RETURNING id`,
   );
   const product = await pool.query(
     `INSERT INTO products (name, slug, description, price_ksh, units_available, category_id, gender_category, stock_status)
-     VALUES ('Nike Portal', 'nike-portal', 'Layered street runner', $1, $2, $3, 'men', 'in_stock')
+     VALUES ('Ivory Silk Midi Dress', 'ivory-silk-midi-dress', 'A fluid silk midi dress', $1, $2, $3, 'women', 'in_stock')
      RETURNING id`,
     [price, units, category.rows[0].id],
   );
   const id = Number(product.rows[0].id);
-  await pool.query(`INSERT INTO product_sizes (product_id, size) VALUES ($1, '40')`, [id]);
-  await pool.query(`INSERT INTO product_colors (product_id, color) VALUES ($1, 'Black')`, [id]);
+  await pool.query(`INSERT INTO product_sizes (product_id, size) VALUES ($1, 'M')`, [id]);
+  await pool.query(`INSERT INTO product_colors (product_id, color) VALUES ($1, 'Ivory')`, [id]);
   return id;
 }
 
 function checkoutBody(productId: number, amount?: number) {
   return {
     amount,
-    items: [{ productId, size: '40', color: 'Black', quantity: 1 }],
+    items: [{ productId, size: 'M', color: 'Ivory', quantity: 1 }],
     shippingZoneId: 'nairobi-e',
     customer: {
       name: 'Amina Kariuki',
@@ -161,7 +161,7 @@ describe('Royals API', () => {
   });
 
   it('returns stored product names as JSON rather than HTML', async () => {
-    await pool.query(`INSERT INTO categories (name, slug) VALUES ('Nike', 'nike')`);
+    await pool.query(`INSERT INTO categories (name, slug) VALUES ('Dresses', 'dresses')`);
     const admin = request.agent(app);
     await admin.post('/api/auth/register').send({ name: 'Admin User', email: 'admin@example.com', password }).expect(201);
     await pool.query(`UPDATE users SET role = 'admin' WHERE email = 'admin@example.com'`);
@@ -170,10 +170,10 @@ describe('Royals API', () => {
       description: 'A product description',
       priceKsh: 2800,
       unitsAvailable: 3,
-      categorySlug: 'nike',
-      genderCategory: 'all',
-      sizes: ['40'],
-      colors: ['Black'],
+      categorySlug: 'dresses',
+      genderCategory: 'women',
+      sizes: ['M'],
+      colors: ['Ivory'],
       featured: false,
     }).expect(201);
     expect(created.headers['content-type']).toMatch(/application\/json/);
@@ -225,7 +225,7 @@ describe('Royals API', () => {
       `INSERT INTO payments (provider, reference, email, amount, status, metadata)
        VALUES ('paystack', $1, 'amina@example.com', 3400, 'pending', $2::jsonb)`,
       [reference, JSON.stringify({
-        items: [{ productId, size: '40', color: 'Black', quantity: 1 }],
+        items: [{ productId, size: 'M', color: 'Ivory', quantity: 1 }],
         customer: checkoutBody(productId).customer,
         zoneId: 'nairobi-e',
         userId: null,
@@ -273,7 +273,7 @@ describe('Royals API', () => {
       `INSERT INTO payments (provider, reference, email, amount, status, metadata)
        VALUES ('paystack', $1, 'amina@example.com', 3400, 'pending', $2::jsonb)`,
       [reference, JSON.stringify({
-        items: [{ productId, size: '40', color: 'Black', quantity: 1 }],
+        items: [{ productId, size: 'M', color: 'Ivory', quantity: 1 }],
         customer: checkoutBody(productId).customer,
         zoneId: 'nairobi-e',
         userId: null,
@@ -308,7 +308,7 @@ describe('Royals API', () => {
     expect(mine.body.orders).toHaveLength(0);
     const own = await buyer.get('/api/orders').expect(200);
     expect(own.body.orders).toHaveLength(1);
-    await request(app).post('/api/cart').send({ productId, size: '40', color: 'Black', quantity: 1 }).expect(401);
+    await request(app).post('/api/cart').send({ productId, size: 'M', color: 'Ivory', quantity: 1 }).expect(401);
   });
 
   it('refuses out-of-stock checkout and blocks foreign origins', async () => {
@@ -359,15 +359,15 @@ describe('Royals API', () => {
 
   it('blocks checkout when the chosen size is sold out', async () => {
     const productId = await createProduct(6, 3200);
-    await pool.query(`INSERT INTO product_sizes (product_id, size) VALUES ($1, '41')`, [productId]);
+    await pool.query(`INSERT INTO product_sizes (product_id, size) VALUES ($1, 'L')`, [productId]);
     await pool.query(
-      `INSERT INTO product_stock (product_id, size, color, units) VALUES ($1, '40', 'Black', 0), ($1, '41', 'Black', 6)`,
+      `INSERT INTO product_stock (product_id, size, color, units) VALUES ($1, 'M', 'Ivory', 0), ($1, 'L', 'Ivory', 6)`,
       [productId],
     );
     await request(app).post('/api/checkout/quote').send(checkoutBody(productId)).expect(409);
     await request(app).post('/api/checkout/quote').send({
       ...checkoutBody(productId),
-      items: [{ productId, size: '41', color: 'Black', quantity: 1 }],
+      items: [{ productId, size: 'L', color: 'Ivory', quantity: 1 }],
     }).expect(200);
   });
 
@@ -389,7 +389,7 @@ describe('Royals API', () => {
     await request(app).post('/api/contact').send({
       name: 'Njeri',
       email: 'njeri@example.com',
-      message: 'Do you have size 42 in the Samba?',
+      message: 'Do you have size M in the ivory dress?',
     }).expect(201);
     await request(app).get('/api/admin/contacts').expect(401);
     const admin = request.agent(app);
@@ -427,7 +427,7 @@ describe('Royals API', () => {
     await till.post('/api/auth/register').send({ name: 'Cashier', email: 'till@example.com', password }).expect(201);
     await pool.query(`UPDATE users SET role = 'cashier' WHERE email = 'till@example.com'`);
     await till.post('/api/pos/sales').send({
-      items: [{ productId, size: '40', color: 'Black', quantity: 1 }],
+      items: [{ productId, size: 'M', color: 'Ivory', quantity: 1 }],
       payments: [{ method: 'cash', amount: 3200, tendered: 3500 }],
     }).expect(409);
 
@@ -437,7 +437,7 @@ describe('Royals API', () => {
     expect(stk.body.phone).toBe('254712345678');
 
     const sale = await till.post('/api/pos/sales').send({
-      items: [{ productId, size: '40', color: 'Black', quantity: 1 }],
+      items: [{ productId, size: 'M', color: 'Ivory', quantity: 1 }],
       payments: [{ method: 'cash', amount: 3200, tendered: 3500 }],
       customerName: 'Amina',
       customerPhone: '0712345678',
@@ -452,7 +452,7 @@ describe('Royals API', () => {
     expect(Number(stock.rows[0].units_available)).toBe(3);
 
     await till.post('/api/pos/sales').send({
-      items: [{ productId, size: '40', color: 'Black', quantity: 1 }],
+      items: [{ productId, size: 'M', color: 'Ivory', quantity: 1 }],
       payments: [{ method: 'cash', amount: 1, tendered: 1 }],
     }).expect(400);
 

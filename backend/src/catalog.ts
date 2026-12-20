@@ -48,6 +48,19 @@ const PRODUCT_FROM = `
   LEFT JOIN categories c ON c.id = p.category_id
 `;
 
+const SIZE_ORDER = ['XXS', 'XS', 'S', 'M', 'L', 'XL', 'XXL', 'XXXL', 'One size'];
+
+export function sortSizes(sizes: string[]): string[] {
+  return [...sizes].sort((left, right) => {
+    const leftRank = SIZE_ORDER.indexOf(left);
+    const rightRank = SIZE_ORDER.indexOf(right);
+    if (leftRank === -1 && rightRank === -1) return left.localeCompare(right);
+    if (leftRank === -1) return 1;
+    if (rightRank === -1) return -1;
+    return leftRank - rightRank;
+  });
+}
+
 export function mapProduct(row: QueryResultRow): Product {
   const images = (row.images || []) as ProductImage[];
   const primary = images.find((image) => image.isPrimary) || images[0];
@@ -71,7 +84,7 @@ export function mapProduct(row: QueryResultRow): Product {
     featured: Boolean(row.featured),
     images,
     image: primary?.path ?? null,
-    sizes: (row.sizes || []) as string[],
+    sizes: sortSizes((row.sizes || []) as string[]),
     colors: (row.colors || []) as string[],
     variants: ((row.variants || []) as { size: string; color: string; units: number }[]).map((variant) => ({
       size: variant.size,

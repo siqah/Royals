@@ -304,7 +304,7 @@ export function PosPage() {
       ) : (
         <div className="pos-grid">
           <section>
-            <label>Find a pair<input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Nike, Samba, Jordan…" /></label>
+            <label>Find a piece<input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Dress, blouse, coat…" /></label>
             <ul className="pos-results">
               {results.map((product) => (
                 <li key={product.id}>
@@ -353,7 +353,7 @@ export function PosPage() {
 
           <section>
             <h2>Sale</h2>
-            {lines.length === 0 ? <p className="empty">No pairs on this sale.</p> : (
+            {lines.length === 0 ? <p className="empty">No pieces on this sale.</p> : (
               <ul className="pos-lines">
                 {lines.map((line) => (
                   <li key={`${line.productId}-${line.size}-${line.color}`}>

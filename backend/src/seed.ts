@@ -11,164 +11,171 @@ type SeedProduct = {
   description: string;
   price: number;
   units: number;
-  brand: string;
-  gender: string;
+  collection: string;
   sizes: string[];
   colors: string[];
   rating: number;
   sold: number;
   featured?: boolean;
-  accent: string;
 };
 
 const categories: Array<[string, string]> = [
-  ['Nike', 'nike'],
-  ['Adidas', 'adidas'],
-  ['Puma', 'puma'],
-  ['Converse', 'converse'],
-  ['Fila', 'fila'],
-  ['Jordan', 'jordan'],
-  ['Vans', 'vans'],
-  ['Gucci', 'gucci'],
-  ['Timberland', 'timberland'],
-  ['LV', 'lv'],
-  ['New Balance', 'newbalance'],
-  ['Clarks', 'clarks'],
-  ['Other', 'other'],
+  ['Dresses', 'dresses'],
+  ['Tops & Blouses', 'tops'],
+  ['Skirts', 'skirts'],
+  ['Trousers', 'trousers'],
+  ['Co-ords & Jumpsuits', 'coords'],
+  ['Occasion', 'occasion'],
+  ['Outerwear', 'outerwear'],
+  ['Accessories', 'accessories'],
 ];
+
+const retiredShoeSlugs = [
+  'lacoste-officials',
+  'nike-portal',
+  'airforce-cactus-plant',
+  'jordan-3-blavin',
+  'air-max-97',
+  'adidas-gazelle',
+  'samba-messi',
+  'new-balance-740',
+  'vans-knu-skool',
+  'jordan-4-pink-oreo',
+  'clarks-wallabee',
+  'fluffy-sandals',
+  'puma-court',
+  'timberland-casuals',
+  'chuck-canvas',
+  'clarks-desert-boot',
+  'nike-pegasus',
+];
+
+const retiredShoeCategories = [
+  'nike', 'adidas', 'puma', 'converse', 'fila', 'jordan', 'vans', 'gucci',
+  'timberland', 'lv', 'newbalance', 'clarks', 'other',
+];
+
+const clothingSizes = ['XS', 'S', 'M', 'L', 'XL', 'XXL'];
 
 const products: SeedProduct[] = [
   {
-    name: 'Lacoste Officials',
-    description: 'Leather low-top with the crocodile mark, a cushioned footbed, and a rubber outsole for everyday wear.',
-    price: 3500, units: 0, brand: 'puma', gender: 'all', rating: 4.4, sold: 12, featured: true, accent: '#c6a15b',
-    sizes: ['40', '41', '42', '43', '44', '45'],
-    colors: ['Black/gold', 'Grey/gold', 'Brown/gold'],
+    name: 'Ivory Silk Midi Dress',
+    description: 'A fluid silk midi with a soft V neckline and a full skirt. Made for daytime events and evening dinners.',
+    price: 8900, units: 18, collection: 'dresses', rating: 4.8, sold: 42, featured: true,
+    sizes: clothingSizes, colors: ['Ivory', 'Champagne'],
   },
   {
-    name: 'Nike Portal',
-    description: 'Layered street runner with a sculpted midsole, breathable upper, and durable grip.',
-    price: 3200, units: 40, brand: 'nike', gender: 'men', rating: 4.6, sold: 80, featured: true, accent: '#3a7bd5',
-    sizes: ['40', '41', '42', '43', '44', '45'],
-    colors: ['Blue', 'Black', 'White'],
+    name: 'Champagne Wrap Dress',
+    description: 'A wrap dress in champagne crepe with a defined waist and a midi hem. Easy to wear from office to evening.',
+    price: 7600, units: 16, collection: 'dresses', rating: 4.7, sold: 38, featured: true,
+    sizes: clothingSizes, colors: ['Champagne', 'Black'],
   },
   {
-    name: 'Airforce Cactus Plant',
-    description: 'Air Force 1 silhouette with exaggerated detailing, premium leather, and the classic cupsole.',
-    price: 3500, units: 18, brand: 'nike', gender: 'unisex', rating: 4.8, sold: 64, featured: true, accent: '#f5f5f5',
-    sizes: ['40', '41', '42', '43', '44', '45'],
-    colors: ['White'],
+    name: 'Floral Maxi Dress',
+    description: 'A flowing maxi in blush and sage florals, with a gathered waist and a light lining.',
+    price: 8200, units: 14, collection: 'dresses', rating: 4.6, sold: 29,
+    sizes: clothingSizes, colors: ['Blush', 'Sage'],
   },
   {
-    name: 'Jordan 3 Blavin',
-    description: 'Leather Jordan 3 with elephant-print overlays, a visible heel Air unit, and a padded collar.',
-    price: 3200, units: 14, brand: 'jordan', gender: 'men', rating: 4.7, sold: 41, featured: true, accent: '#f0c419',
-    sizes: ['40', '41', '42', '43', '44', '45'],
-    colors: ['Yellow/white'],
+    name: 'Black Satin Evening Gown',
+    description: 'A floor-length satin gown with a clean neckline and a soft drape. Cut for formal evenings.',
+    price: 14500, units: 10, collection: 'occasion', rating: 4.9, sold: 21, featured: true,
+    sizes: clothingSizes, colors: ['Black', 'Navy'],
   },
   {
-    name: 'Air Max 97',
-    description: 'Ripple-upper Air Max with a full-length visible Air unit. Soft pink, green, and cream colourways.',
-    price: 3200, units: 22, brand: 'nike', gender: 'women', rating: 4.5, sold: 55, accent: '#e58ab0',
-    sizes: ['36', '37', '38', '39', '40', '41'],
-    colors: ['Pink', 'Green', 'Cream'],
+    name: 'Gold Sequin Mini Dress',
+    description: 'A sequin mini with long sleeves and a fitted waist, made for celebrations and evening plans.',
+    price: 9800, units: 12, collection: 'occasion', rating: 4.5, sold: 18,
+    sizes: clothingSizes, colors: ['Gold', 'Black'],
   },
   {
-    name: 'Adidas Gazelle',
-    description: 'Suede Gazelle with the T-toe, gum-rubber sole, and gold foil branding.',
-    price: 3400, units: 26, brand: 'adidas', gender: 'unisex', rating: 4.6, sold: 90, featured: true, accent: '#7eb6d6',
-    sizes: ['36', '37', '38', '39', '40', '41', '42', '43', '44', '45'],
-    colors: ['Baby blue', 'Grey', 'Black'],
+    name: 'Cream Tailored Blouse',
+    description: 'A cream blouse with a neat collar, covered buttons, and a relaxed tuck-in hem for workdays.',
+    price: 4200, units: 22, collection: 'tops', rating: 4.6, sold: 51, featured: true,
+    sizes: clothingSizes, colors: ['Cream', 'White', 'Black'],
   },
   {
-    name: 'Samba Messi',
-    description: 'Leather Samba with suede overlays, a gum sole, and Messi-inspired colour accents.',
-    price: 2999, units: 9, brand: 'adidas', gender: 'men', rating: 4.2, sold: 33, accent: '#8a5a3b',
-    sizes: ['40', '41', '42', '43', '44', '45'],
-    colors: ['Brown'],
+    name: 'Blush Linen Shirt',
+    description: 'A breathable linen shirt in blush, with a soft collar and rolled-sleeve option for warm Nairobi days.',
+    price: 3900, units: 20, collection: 'tops', rating: 4.4, sold: 33,
+    sizes: clothingSizes, colors: ['Blush', 'White'],
   },
   {
-    name: 'New Balance 740',
-    description: 'High-top retro runner in leather and mesh with a cushioned midsole.',
-    price: 3499, units: 16, brand: 'newbalance', gender: 'all', rating: 4.3, sold: 21, accent: '#9bb7c9',
-    sizes: ['40', '41', '42', '43', '44', '45'],
-    colors: ['Grey/baby blue'],
+    name: 'Ivory Silk Cami',
+    description: 'A silk camisole with fine straps and a bias cut. Wear it alone or under a blazer.',
+    price: 3500, units: 24, collection: 'tops', rating: 4.5, sold: 27,
+    sizes: clothingSizes, colors: ['Ivory', 'Black'],
   },
   {
-    name: 'Vans Knu Skool',
-    description: 'Chunky reissue of the 90s skate shoe with a puffed tongue, suede upper, and waffle sole.',
-    price: 2800, units: 30, brand: 'vans', gender: 'casual', rating: 4.4, sold: 48, accent: '#d7c4a3',
-    sizes: ['38', '39', '40', '41', '42', '43', '44'],
-    colors: ['Brown/blue', 'Black/white'],
+    name: 'Emerald Pleated Skirt',
+    description: 'A midi pleated skirt in emerald with a smooth waistband and a full, easy swing.',
+    price: 5400, units: 15, collection: 'skirts', rating: 4.7, sold: 24, featured: true,
+    sizes: clothingSizes, colors: ['Emerald', 'Black'],
   },
   {
-    name: 'Jordan 4 Pink Oreo',
-    description: 'Jordan 4 in soft pink with mesh panels, plastic lace wings, and a speckled midsole.',
-    price: 3499, units: 11, brand: 'jordan', gender: 'women', rating: 4.9, sold: 27, featured: true, accent: '#f3b6c8',
-    sizes: ['36', '37', '38', '39', '40', '41'],
-    colors: ['Pink'],
+    name: 'Navy Wide-Leg Trousers',
+    description: 'High-waist navy trousers with a wide leg and a clean crease, cut for the office and evenings out.',
+    price: 6100, units: 18, collection: 'trousers', rating: 4.6, sold: 31,
+    sizes: clothingSizes, colors: ['Navy', 'Black', 'Camel'],
   },
   {
-    name: 'Clarks Wallabee',
-    description: 'Cushioned Clarks casual with a crepe sole and a soft leather upper.',
-    price: 3200, units: 20, brand: 'clarks', gender: 'men', rating: 4.4, sold: 19, accent: '#c4a484',
-    sizes: ['40', '41', '42', '43', '44', '45'],
-    colors: ['Brown', 'Black'],
+    name: 'Rose Co-ord Set',
+    description: 'A matching rose blouse and wide-leg trouser set in the same soft fabric. Wear the pieces together or apart.',
+    price: 11200, units: 12, collection: 'coords', rating: 4.8, sold: 19, featured: true,
+    sizes: clothingSizes, colors: ['Rose', 'Ivory'],
   },
   {
-    name: 'Fluffy Sandals',
-    description: 'Faux-fur slip-on sandals with a cushioned insole for warm days.',
-    price: 2000, units: 36, brand: 'other', gender: 'women', rating: 4.8, sold: 58, accent: '#e7b7c6',
-    sizes: ['36', '37', '38', '39', '40', '41'],
-    colors: ['Brown', 'Grey', 'Black', 'Light pink'],
+    name: 'Ivory Tailored Jumpsuit',
+    description: 'A tailored ivory jumpsuit with a defined waist and a straight leg, ready for work or dinner.',
+    price: 9800, units: 11, collection: 'coords', rating: 4.5, sold: 16,
+    sizes: clothingSizes, colors: ['Ivory', 'Black'],
   },
   {
-    name: 'Puma Court',
-    description: 'Low-profile Puma court shoe for school and weekend wear.',
-    price: 2999, units: 4, brand: 'puma', gender: 'children', rating: 4.1, sold: 15, accent: '#e10600',
-    sizes: ['36', '37', '38', '39'],
-    colors: ['Black', 'White'],
+    name: 'Camel Wool Coat',
+    description: 'A camel wool-blend coat with a clean lapel and a mid-calf length for cooler evenings.',
+    price: 12800, units: 9, collection: 'outerwear', rating: 4.8, sold: 14, featured: true,
+    sizes: clothingSizes, colors: ['Camel', 'Black'],
   },
   {
-    name: 'Timberland Casuals',
-    description: 'Premium leather casuals with a cushioned insole, built for Nairobi weather.',
-    price: 2999, units: 12, brand: 'timberland', gender: 'men', rating: 4.3, sold: 17, accent: '#8d6e4c',
-    sizes: ['40', '41', '42', '43', '44', '45'],
-    colors: ['Black', 'Grey'],
+    name: 'Soft Knit Cardigan',
+    description: 'A fine knit cardigan in warm beige, with covered buttons and a relaxed shoulder.',
+    price: 4800, units: 17, collection: 'outerwear', rating: 4.4, sold: 22,
+    sizes: clothingSizes, colors: ['Beige', 'Black'],
   },
   {
-    name: 'Chuck Canvas',
-    description: 'Classic canvas court shoe with a rubber toe cap and vulcanised sole.',
-    price: 2800, units: 24, brand: 'converse', gender: 'casual', rating: 4.5, sold: 44, accent: '#f2f2f2',
-    sizes: ['36', '37', '38', '39', '40', '41', '42', '43', '44'],
-    colors: ['White', 'Black'],
+    name: 'Tailored Black Blazer',
+    description: 'A structured black blazer with a single button and a sharp shoulder, made to finish workwear.',
+    price: 8700, units: 13, collection: 'outerwear', rating: 4.7, sold: 26,
+    sizes: clothingSizes, colors: ['Black', 'Ivory'],
   },
   {
-    name: 'Clarks Desert Boot',
-    description: 'Suede desert boot with a crepe sole, made for formal and office wear.',
-    price: 4200, units: 14, brand: 'clarks', gender: 'formal', rating: 4.5, sold: 22, accent: '#b08968',
-    sizes: ['40', '41', '42', '43', '44', '45'],
-    colors: ['Sand', 'Black'],
+    name: 'Pearl Evening Clutch',
+    description: 'A compact pearl clutch with a gold clasp, sized for a phone, keys, and lipstick.',
+    price: 3200, units: 20, collection: 'accessories', rating: 4.6, sold: 35,
+    sizes: ['One size'], colors: ['Pearl', 'Black'],
   },
   {
-    name: 'Nike Pegasus',
-    description: 'Everyday running shoe with a responsive foam midsole and a breathable mesh upper.',
-    price: 4500, units: 20, brand: 'nike', gender: 'sports', rating: 4.6, sold: 36, accent: '#2f6fed',
-    sizes: ['40', '41', '42', '43', '44', '45'],
-    colors: ['Blue', 'Black'],
+    name: 'Silk Print Scarf',
+    description: 'A silk scarf in blush and gold florals. Wear it at the neck, in the hair, or on a bag.',
+    price: 2800, units: 28, collection: 'accessories', rating: 4.5, sold: 40,
+    sizes: ['One size'], colors: ['Blush', 'Gold'],
   },
 ];
 
-function art(label: string, accent: string) {
-  const safe = label.replace(/[&<>"]/g, '');
-  return `<?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" width="800" height="800" viewBox="0 0 800 800">
-  <rect width="800" height="800" fill="#f3f3f3"/>
-  <ellipse cx="400" cy="560" rx="230" ry="28" fill="#e4e4e4"/>
-  <path d="M150 470c40-90 110-150 210-165 95-14 175 22 255 88 30 24 42 62 16 96-40 16-112 24-186 8-98-22-176-8-236 28-38 22-92 6-59-55z" fill="${accent}"/>
-  <path d="M210 455c70-20 150-8 230 18" fill="none" stroke="#ffffff" stroke-width="10" stroke-linecap="round"/>
-  <text x="400" y="700" text-anchor="middle" fill="#555" font-family="Georgia, serif" font-size="36">${safe}</text>
-</svg>`;
+async function ensureOptions(productId: number, product: SeedProduct) {
+  for (const size of product.sizes) {
+    await pool.query('INSERT INTO product_sizes (product_id, size) VALUES ($1, $2) ON CONFLICT DO NOTHING', [productId, size]);
+  }
+  for (const color of product.colors) {
+    await pool.query('INSERT INTO product_colors (product_id, color) VALUES ($1, $2) ON CONFLICT DO NOTHING', [productId, color]);
+    for (const size of product.sizes) {
+      await pool.query(
+        `INSERT INTO product_stock (product_id, size, color, units) VALUES ($1, $2, $3, 2)
+         ON CONFLICT (product_id, size, color) DO NOTHING`,
+        [productId, size, color],
+      );
+    }
+  }
 }
 
 async function setDemoImage(productId: number, slug: string) {
@@ -185,6 +192,16 @@ async function setDemoImage(productId: number, slug: string) {
   }
 }
 
+async function retireShoeCatalog() {
+  await pool.query('DELETE FROM products WHERE slug = ANY($1::text[])', [retiredShoeSlugs]);
+  await pool.query(
+    `DELETE FROM categories
+     WHERE slug = ANY($1::text[])
+       AND NOT EXISTS (SELECT 1 FROM products WHERE products.category_id = categories.id)`,
+    [retiredShoeCategories],
+  );
+}
+
 async function main() {
   const password = process.env.SEED_ADMIN_PASSWORD || '';
   const email = (process.env.SEED_ADMIN_EMAIL || 'admin@royals.test').toLowerCase();
@@ -192,8 +209,13 @@ async function main() {
   const uploadDir = path.resolve(process.env.UPLOAD_DIR || 'uploads');
   await fs.mkdir(uploadDir, { recursive: true });
   for (const [name, slug] of categories) {
-    await pool.query('INSERT INTO categories (name, slug) VALUES ($1, $2) ON CONFLICT (slug) DO NOTHING', [name, slug]);
+    await pool.query(
+      `INSERT INTO categories (name, slug) VALUES ($1, $2)
+       ON CONFLICT (slug) DO UPDATE SET name = EXCLUDED.name`,
+      [name, slug],
+    );
   }
+  await retireShoeCatalog();
   if (password.length >= 8) {
     const rounds = Number(process.env.BCRYPT_ROUNDS || 12);
     const hash = await bcrypt.hash(password, rounds);
@@ -201,7 +223,7 @@ async function main() {
       `INSERT INTO users (name, email, password_hash, role)
        VALUES ('Grenel Boutique Admin', $1, $2, 'admin')
        ON CONFLICT (email) DO NOTHING`,
-    [email, hash],
+      [email, hash],
     );
   }
   await pool.query(
@@ -210,11 +232,11 @@ async function main() {
   );
   let position = 1;
   for (const product of products) {
-    const category = await pool.query('SELECT id FROM categories WHERE slug = $1', [product.brand]);
+    const category = await pool.query('SELECT id FROM categories WHERE slug = $1', [product.collection]);
     const slug = slugify(product.name);
     const inserted = await pool.query(
       `INSERT INTO products (name, slug, description, price_ksh, units_available, category_id, gender_category, stock_status, rating, sold_count)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)
+       VALUES ($1,$2,$3,$4,$5,$6,'women',$7,$8,$9)
        ON CONFLICT (slug) DO NOTHING
        RETURNING id`,
       [
@@ -224,7 +246,6 @@ async function main() {
         product.price,
         product.units,
         category.rows[0].id,
-        product.gender,
         stockStatus(product.units),
         product.rating,
         product.sold,
@@ -233,7 +254,9 @@ async function main() {
     if (!inserted.rowCount) {
       const existing = await pool.query('SELECT id FROM products WHERE slug = $1', [slug]);
       if (existing.rowCount) {
-        await setDemoImage(Number(existing.rows[0].id), slug);
+        const existingId = Number(existing.rows[0].id);
+        await setDemoImage(existingId, slug);
+        await ensureOptions(existingId, product);
       }
       continue;
     }
@@ -267,15 +290,6 @@ async function main() {
       position += 1;
     }
   }
-  const banner = art('Grenel Boutique', '#c6a15b');
-  const bannerName = 'seed-hero-banner.svg';
-  await fs.writeFile(path.join(uploadDir, bannerName), banner);
-  await pool.query(
-    `INSERT INTO media (kind, original_name, stored_name, mime, size_bytes, bytes)
-     VALUES ('ad', 'New season', $1, 'image/svg+xml', $2, $3)
-     ON CONFLICT (stored_name) DO UPDATE SET bytes = EXCLUDED.bytes, size_bytes = EXCLUDED.size_bytes`,
-    [bannerName, Buffer.byteLength(banner), Buffer.from(banner)],
-  );
   console.log(password.length >= 8 ? `Seed complete. Admin email: ${email}` : 'Seed complete. Set SEED_ADMIN_PASSWORD to create the admin.');
 }
 

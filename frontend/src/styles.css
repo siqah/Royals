@@ -62,17 +62,32 @@ button, input, textarea, select { font: inherit; color: inherit; }
   border-bottom: 1px solid var(--line);
 }
 .header-inner, .wrap { width: min(1200px, calc(100% - 2.5rem)); margin-inline: auto; }
-.header-inner { display: flex; align-items: center; gap: 0.8rem; min-height: 84px; }
+.header-inner {
+  display: grid;
+  grid-template-columns: auto minmax(180px, 280px) auto;
+  grid-template-areas:
+    "logo search account"
+    "nav nav nav";
+  align-items: center;
+  gap: 0.55rem 1rem;
+  min-height: 84px;
+  padding: 0.7rem 0 0.55rem;
+}
+.logo { grid-area: logo; }
+.search { grid-area: search; justify-self: end; max-width: none; margin-left: 0; }
+.header-links { grid-area: account; }
+.nav-links { grid-area: nav; justify-content: center; flex-wrap: nowrap; padding-bottom: 0.35rem; }
+.ham { grid-area: ham; flex: 0 0 42px; }
 .logo {
   color: var(--text); font-size: 1.35rem; letter-spacing: 0.18em; text-decoration: none; text-transform: uppercase;
 }
 .logo { display: flex; align-items: center; gap: 0.55rem; flex: 0 0 auto; }
 .logo img { height: 52px; width: auto; background: #000; }
 .logo span { font-family: var(--serif); font-size: 0.95rem; letter-spacing: 0.06em; white-space: nowrap; }
-.nav-links { display: flex; align-items: center; flex-wrap: wrap; gap: 0.55rem 0.85rem; }
+.nav-links { display: flex; align-items: center; flex-wrap: nowrap; gap: 0.55rem 0.85rem; }
 .nav-links a { font-size: 0.92rem; letter-spacing: 0.04em; text-decoration: none; }
 .nav-links a:hover, .nav-links a.active { text-decoration: underline; text-underline-offset: 4px; }
-.search { position: relative; flex: 1 1 180px; min-width: 160px; max-width: 240px; margin-left: auto; }
+.search { position: relative; min-width: 160px; }
 .search input, .stack input, .stack textarea, .stack select, .qty input, .lines input {
   width: 100%; background: var(--bg); border: 1px solid var(--line); border-radius: 0; padding: 0.7rem 0.8rem;
 }
@@ -96,7 +111,7 @@ button, input, textarea, select { font: inherit; color: inherit; }
 }
 .btn:disabled, .choose:disabled { opacity: 0.45; cursor: not-allowed; }
 .btn-ghost { background: transparent; color: var(--text); }
-.ham { width: 42px; height: 42px; display: none; flex-direction: column; justify-content: center; gap: 5px; border: 0; padding: 0; }
+.ham { width: 42px; height: 42px; display: none; flex-direction: column; justify-content: center; gap: 5px; border: 0; padding: 0; flex-shrink: 0; }
 .ham span { display: block; height: 1.5px; background: var(--text); }
 .drawer { position: fixed; inset: 0; background: rgba(0,0,0,0.35); z-index: 30; }
 .drawer nav { background: var(--bg); width: min(340px, 90vw); height: 100%; padding: 1.5rem; display: flex; flex-direction: column; gap: 0.9rem; }
@@ -106,38 +121,38 @@ button, input, textarea, select { font: inherit; color: inherit; }
 .wrap { padding: 2.2rem 0 3.5rem; }
 .hero {
   position: relative;
-  min-height: min(72vh, 680px);
+  min-height: min(78vh, 720px);
   display: grid;
-  place-items: center;
-  text-align: center;
+  align-items: center;
+  justify-items: start;
+  text-align: left;
   color: #fff;
   background:
-    linear-gradient(rgba(0,0,0,0.38), rgba(0,0,0,0.38)),
-    url("/grenel-hero.jpg") center / cover no-repeat;
-  padding: 4rem 1.5rem;
+    linear-gradient(90deg, rgba(18,14,12,0.62) 0%, rgba(18,14,12,0.28) 42%, rgba(18,14,12,0.08) 100%),
+    url("/grenel-hero.jpg") 70% center / cover no-repeat;
+  padding: 4rem max(1.5rem, calc((100% - 1200px) / 2));
 }
+.hero-copy { max-width: 28rem; }
+.hero .eyebrow { color: rgba(255,255,255,0.82); }
 .hero h1 {
   margin: 0;
-  font-size: clamp(2.2rem, 5vw, 3.4rem);
-  letter-spacing: 0.08em;
+  font-size: clamp(2.2rem, 5vw, 3.6rem);
+  letter-spacing: 0.06em;
   text-transform: uppercase;
   color: #fff;
 }
 .hero p { margin: 0.7rem 0 1.3rem; color: rgba(255,255,255,0.92); }
 .hero .btn-ghost { color: #fff; border-color: #fff; }
-.hero-shoe {
-  position: absolute; right: 8%; bottom: 8%; width: min(42vw, 460px); opacity: 0.9; pointer-events: none;
-}
 .lifestyle {
-  min-height: 420px;
+  min-height: 460px;
   display: grid;
   place-items: center;
   text-align: center;
   color: #fff;
   margin: 2.5rem 0 0;
   background:
-    linear-gradient(rgba(0,0,0,0.45), rgba(0,0,0,0.45)),
-    linear-gradient(120deg, #2c3338, #6d6256);
+    linear-gradient(rgba(18,14,12,0.42), rgba(18,14,12,0.42)),
+    url("/grenel-lifestyle.jpg") center / cover no-repeat;
   padding: 3rem 1.5rem;
 }
 .lifestyle h2 { margin: 0; color: #fff; letter-spacing: 0.12em; text-transform: uppercase; font-size: clamp(1.8rem, 4vw, 2.6rem); }
@@ -152,9 +167,9 @@ button, input, textarea, select { font: inherit; color: inherit; }
 .muted, .legal, small { color: var(--muted); }
 .grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1.4rem 0.7rem; }
 .card { background: transparent; border: 0; }
-.card-media { display: grid; place-items: center; aspect-ratio: 1; background: var(--tile); position: relative; text-decoration: none; }
+.card-media { display: grid; place-items: center; aspect-ratio: 3 / 4; background: var(--tile); position: relative; text-decoration: none; overflow: hidden; }
 .card-media img { width: 100%; height: 100%; object-fit: cover; }
-.gallery img { width: 100%; background: var(--tile); object-fit: contain; }
+.gallery img { width: 100%; background: var(--tile); object-fit: cover; aspect-ratio: 3 / 4; }
 .art { display: grid; place-items: center; height: 100%; width: 100%; color: var(--muted); letter-spacing: 0.08em; text-transform: uppercase; }
 .flag { position: absolute; top: 10px; left: 10px; background: var(--bg); color: var(--text); border: 1px solid var(--line); padding: 0.15rem 0.4rem; font-size: 0.72rem; letter-spacing: 0.06em; text-transform: uppercase; }
 .card-body { padding: 0.85rem 0.15rem 0; }
@@ -164,10 +179,10 @@ button, input, textarea, select { font: inherit; color: inherit; }
 .card .price-line { margin: 0.35rem 0 0.7rem; letter-spacing: 0.04em; }
 .choose { width: 100%; background: var(--bg); }
 .price, .due strong { color: var(--text); font-size: 1.35rem; }
-.brand-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.6rem; }
+.brand-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.8rem; }
 .brand-tile { text-decoration: none; color: var(--text); }
-.brand-tile .tile-photo { aspect-ratio: 1; background: var(--tile); display: grid; place-items: center; overflow: hidden; }
-.brand-tile img { width: 78%; height: 78%; object-fit: contain; }
+.brand-tile .tile-photo { aspect-ratio: 3 / 4; background: var(--tile); display: grid; place-items: center; overflow: hidden; }
+.brand-tile img { width: 100%; height: 100%; object-fit: cover; }
 .brand-tile > span:last-child { display: block; margin-top: 0.7rem; font-family: var(--serif); font-size: 1.15rem; }
 .tile-photo .art { min-height: 100%; }
 .brand-tile:hover span { text-decoration: underline; }
@@ -242,7 +257,9 @@ th, td { text-align: left; padding: 0.65rem; border-bottom: 1px solid var(--line
 .thread .admin { margin-left: auto; width: auto; display: block; }
 .activity { list-style: none; padding: 0; }
 .activity time { display: block; color: var(--muted); font-size: 0.85rem; }
-.check { display: flex; align-items: center; gap: 0.5rem; }
+.check, .stack label.check { display: flex; align-items: center; gap: 0.5rem; }
+.stack label.check input { width: auto; }
+.pdp a { text-decoration: underline; text-underline-offset: 3px; }
 .inbox { align-items: start; }
 .card-row { display: flex; justify-content: space-between; gap: 1rem; align-items: center; }
 
@@ -268,12 +285,23 @@ th, td { text-align: left; padding: 0.65rem; border-bottom: 1px solid var(--line
   .pos-grid { grid-template-columns: 1fr; }
   .grid { grid-template-columns: repeat(2, 1fr); gap: 1rem 0.4rem; }
   .brand-grid { grid-template-columns: repeat(2, 1fr); }
+  .hero { min-height: 78vw; justify-items: start; text-align: left; }
   .nav-links, .header .search { display: none; }
   .ham { display: flex; }
-  .header-inner { min-height: 68px; }
-  .logo { margin-right: auto; }
-  .hero { min-height: 70vw; }
-  .hero-shoe { width: 70vw; right: 4%; }
+  .header-inner {
+    grid-template-columns: 42px minmax(0, 1fr) auto;
+    grid-template-areas: "ham logo account";
+    min-height: 68px;
+    padding: 0.45rem 0;
+  }
+  .logo { margin-right: auto; min-width: 0; }
+  .logo span { overflow: hidden; text-overflow: ellipsis; }
+  .header-links .icon-link[aria-label="Toggle colour theme"],
+  .header-links a[href="/login"],
+  .header-links button.icon-link { display: none; }
+  .logo img { height: 40px; }
+  .logo span { display: none; }
+  .hero { min-height: 92vw; }
   .pdp, .checkout-grid, .quick, .footer-inner, .admin, .inbox { grid-template-columns: 1fr; }
   .lines li { grid-template-columns: 64px 1fr; }
   .lines li strong, .lines li button, .lines li label { grid-column: 2; }

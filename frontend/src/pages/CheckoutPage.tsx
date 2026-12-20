@@ -201,7 +201,7 @@ export function CheckoutPage() {
             <div className="stack">
               <h2>Payment</h2>
               <p><strong>Ship to:</strong> {customer.address}</p>
-              <p className="muted">{cardReady ? 'Card and M-PESA are confirmed with Paystack before the order is marked paid. Pay on delivery stays pending until you receive the pair.' : 'Card and M-PESA checkout is not available yet. You can pay on delivery.'}</p>
+              <p className="muted">{cardReady ? 'Card and M-PESA are confirmed with Paystack before the order is marked paid. Pay on delivery stays pending until you receive the order.' : 'Card and M-PESA checkout is not available yet. You can pay on delivery.'}</p>
               <div className="hero-actions">
                 {cardReady && (
                   <button type="button" className="btn" disabled={busy || !quote} onClick={() => void place('paystack')}>
