@@ -53,7 +53,7 @@ npm run dev
 
 The storefront is at <http://localhost:5173> and proxies `/api` to <http://localhost:4000>. The seeded admin email defaults to `admin@royals.test`. The password is whatever you passed as `SEED_ADMIN_PASSWORD`. Seeding again does not change an admin that already exists.
 
-`PAYSTACK_MOCK=true` is for local development only. Checkout then confirms a payment without calling Paystack. Production ignores that flag. With real keys, the button opens Paystack and the API verifies the transaction before the order is marked paid.
+When Paystack keys are missing, checkout uses mock payment and confirms the order without calling Paystack. The same happens locally if `PAYSTACK_MOCK=true`. With real keys, the button opens Paystack and the API verifies the transaction before the order is marked paid. Till STK stays in mock mode until the Daraja credentials and callback secret are set.
 
 ## Docker
 

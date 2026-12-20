@@ -54,6 +54,16 @@ export function getConfig(): AppConfig {
   const nodeEnv = process.env.NODE_ENV || 'development';
   const isProduction = nodeEnv === 'production';
   const mockRequested = process.env.PAYSTACK_MOCK === 'true';
+  const paystackSecretKey = process.env.PAYSTACK_SECRET_KEY?.trim() || '';
+  const paystackPublicKey = process.env.PAYSTACK_PUBLIC_KEY?.trim() || '';
+  const mpesaReady = Boolean(
+    process.env.MPESA_CONSUMER_KEY?.trim()
+    && process.env.MPESA_CONSUMER_SECRET?.trim()
+    && process.env.MPESA_SHORTCODE?.trim()
+    && process.env.MPESA_PASSKEY?.trim()
+    && process.env.MPESA_CALLBACK_URL?.trim()
+    && process.env.MPESA_CALLBACK_SECRET?.trim(),
+  );
   const jwtAccessSecret = process.env.JWT_ACCESS_SECRET?.trim() || '';
   const jwtRefreshSecret = process.env.JWT_REFRESH_SECRET?.trim() || '';
   if (jwtAccessSecret.length < 32 || jwtRefreshSecret.length < 32) {
@@ -74,10 +84,10 @@ export function getConfig(): AppConfig {
       .filter(Boolean),
     cookieSecure: process.env.COOKIE_SECURE ? process.env.COOKIE_SECURE === 'true' : isProduction,
     bcryptRounds: Number(process.env.BCRYPT_ROUNDS || 12),
-    paystackSecretKey: process.env.PAYSTACK_SECRET_KEY?.trim() || '',
-    paystackPublicKey: process.env.PAYSTACK_PUBLIC_KEY?.trim() || '',
+    paystackSecretKey,
+    paystackPublicKey,
     paystackCallbackUrl: process.env.PAYSTACK_CALLBACK_URL?.trim() || '',
-    paystackMock: mockRequested && !isProduction,
+    paystackMock: (!paystackSecretKey && !paystackPublicKey) || (mockRequested && !isProduction),
     uploadDir: process.env.UPLOAD_DIR || 'uploads',
     imageMaxBytes: Number(process.env.IMAGE_MAX_BYTES || 8 * 1024 * 1024),
     videoMaxBytes: Number(process.env.VIDEO_MAX_BYTES || 50 * 1024 * 1024),
@@ -96,7 +106,7 @@ export function getConfig(): AppConfig {
     shopPhone: process.env.SHOP_PHONE?.trim() || '+254 795 786 918',
     shopKraPin: process.env.SHOP_KRA_PIN?.trim().toUpperCase() || '',
     vatRegistered: process.env.SHOP_VAT_REGISTERED !== 'false',
-    mpesaMock: !isProduction && process.env.MPESA_MOCK !== 'false',
+    mpesaMock: !mpesaReady && process.env.MPESA_MOCK !== 'false',
     mpesaBaseUrl: (process.env.MPESA_BASE_URL || 'https://sandbox.safaricom.co.ke').replace(/\/$/, ''),
     mpesaConsumerKey: process.env.MPESA_CONSUMER_KEY?.trim() || '',
     mpesaConsumerSecret: process.env.MPESA_CONSUMER_SECRET?.trim() || '',
