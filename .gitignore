@@ -10,6 +10,7 @@ uploads-test/
 backend/uploads/
 backend/uploads-test/
 frontend/dist/
+public/
 frontend/.vite/
 .DS_Store
 *.tsbuildinfo

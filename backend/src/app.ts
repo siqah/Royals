@@ -3,6 +3,7 @@ import cookieParser from 'cookie-parser';
 import cors from 'cors';
 import crypto from 'crypto';
 import express, { type NextFunction, type Request, type Response } from 'express';
+import fs from 'fs';
 import rateLimit from 'express-rate-limit';
 import helmet from 'helmet';
 import multer from 'multer';
@@ -1135,7 +1136,15 @@ export function createApp(overrides: Partial<AppConfig> = {}) {
     res.json({ ok: true });
   }));
 
-  const frontendDir = path.resolve(process.cwd(), process.env.FRONTEND_DIST || '../frontend/dist');
+  const frontendDir = [
+    process.env.FRONTEND_DIST,
+    path.resolve(process.cwd(), 'frontend/dist'),
+    path.resolve(process.cwd(), '../frontend/dist'),
+    path.resolve(process.cwd(), 'public'),
+  ].filter((candidate): candidate is string => Boolean(candidate))
+    .map((candidate) => path.resolve(candidate))
+    .find((candidate) => fs.existsSync(path.join(candidate, 'index.html')))
+    || path.resolve(process.cwd(), 'frontend/dist');
   app.use(express.static(frontendDir, { index: false, fallthrough: true }));
   app.get('*', (req, res, next) => {
     if (req.path.startsWith('/api')) return next();

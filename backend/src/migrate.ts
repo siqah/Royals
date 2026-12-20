@@ -3,7 +3,12 @@ import path from 'path';
 import { pool } from './db';
 
 export async function migrate(): Promise<void> {
-  const dir = path.resolve(process.cwd(), 'migrations');
+  const dir = [
+    path.resolve(process.cwd(), 'migrations'),
+    path.resolve(process.cwd(), 'backend/migrations'),
+    path.resolve(__dirname, '../migrations'),
+  ].find((candidate) => fs.existsSync(candidate));
+  if (!dir) throw new Error('Migrations folder not found');
   await pool.query(`
     CREATE TABLE IF NOT EXISTS schema_migrations (
       id TEXT PRIMARY KEY,
