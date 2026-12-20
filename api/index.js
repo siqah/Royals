@@ -4,9 +4,11 @@ module.exports = async function handler(req, res) {
     const app = await boot();
     return app(req, res);
   } catch (error) {
-    console.error(error instanceof Error ? error.message : 'API failed to start');
+    const raw = error instanceof Error ? error.message : 'API failed to start';
+    const reason = raw.replace(/postgres(?:ql)?:\/\/\S+/gi, '[database]').slice(0, 180);
+    console.error(reason);
     res.statusCode = 500;
     res.setHeader('Content-Type', 'application/json');
-    res.end(JSON.stringify({ error: 'The shop could not start' }));
+    res.end(JSON.stringify({ error: 'The shop could not start', reason }));
   }
 };
