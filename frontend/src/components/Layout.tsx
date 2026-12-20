@@ -13,13 +13,6 @@ export function Layout({ children }: { children: ReactNode }) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
   const [suggestions, setSuggestions] = useState<{ id: number; name: string; slug: string; priceKsh: number; image: string | null }[]>([]);
-  const [theme, setTheme] = useState(() => localStorage.getItem('royals.theme') || 'light');
-
-  useEffect(() => {
-    document.documentElement.dataset.theme = theme;
-    localStorage.setItem('royals.theme', theme);
-  }, [theme]);
-
   useEffect(() => {
     const term = query.trim();
     if (term.length < 2) {
@@ -62,9 +55,6 @@ export function Layout({ children }: { children: ReactNode }) {
             <Link to="/?brand=dresses">Dresses</Link>
             <Link to="/?brand=tops">Tops</Link>
             <Link to="/?brand=occasion">Occasion</Link>
-            <Link to="/?brand=outerwear">Outerwear</Link>
-            <a href="/#collections">Collections</a>
-            <Link to="/size-chart">Size chart</Link>
             <Link to="/contact">Contact</Link>
           </nav>
           <form className="search" role="search" onSubmit={onSearch}>
@@ -90,9 +80,6 @@ export function Layout({ children }: { children: ReactNode }) {
               Cart ({cart.count})
             </Link>
             {user ? <button type="button" className="icon-link" onClick={() => void logout()}>Logout</button> : <Link className="icon-link" to="/login">Login</Link>}
-            <button type="button" className="icon-link" aria-label="Toggle colour theme" onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}>
-              {theme === 'dark' ? 'Light' : 'Dark'}
-            </button>
           </nav>
         </div>
       </header>
@@ -106,21 +93,16 @@ export function Layout({ children }: { children: ReactNode }) {
             <Link to="/" onClick={() => setOpen(false)}>Home</Link>
             <Link to="/?section=new" onClick={() => setOpen(false)}>New arrivals</Link>
             <Link to="/?brand=dresses" onClick={() => setOpen(false)}>Dresses</Link>
-            <Link to="/?brand=tops" onClick={() => setOpen(false)}>Tops & Blouses</Link>
+            <Link to="/?brand=tops" onClick={() => setOpen(false)}>Tops</Link>
             <Link to="/?brand=skirts" onClick={() => setOpen(false)}>Skirts</Link>
             <Link to="/?brand=trousers" onClick={() => setOpen(false)}>Trousers</Link>
-            <Link to="/?brand=coords" onClick={() => setOpen(false)}>Co-ords & Jumpsuits</Link>
+            <Link to="/?brand=coords" onClick={() => setOpen(false)}>Co-ords</Link>
             <Link to="/?brand=occasion" onClick={() => setOpen(false)}>Occasion</Link>
             <Link to="/?brand=outerwear" onClick={() => setOpen(false)}>Outerwear</Link>
             <Link to="/?brand=accessories" onClick={() => setOpen(false)}>Accessories</Link>
-            <Link to="/size-chart" onClick={() => setOpen(false)}>Size chart</Link>
-            <a href="/#collections" onClick={() => setOpen(false)}>Collections</a>
             <Link to="/contact" onClick={() => setOpen(false)}>Contact</Link>
             <Link to="/cart" onClick={() => setOpen(false)}>Cart</Link>
-            <Link to="/orders" onClick={() => setOpen(false)}>My orders</Link>
-            <Link to="/about" onClick={() => setOpen(false)}>About us</Link>
-            <Link to="/services" onClick={() => setOpen(false)}>Services</Link>
-            <Link to="/wishlist" onClick={() => setOpen(false)}>Wishlist</Link>
+            {user && <Link to="/orders" onClick={() => setOpen(false)}>My orders</Link>}
             {user?.role === 'admin' && <Link to="/admin" onClick={() => setOpen(false)}>Admin</Link>}
             {(user?.role === 'admin' || user?.role === 'cashier') && <Link to="/pos" onClick={() => setOpen(false)}>Till</Link>}
             {user ? <button type="button" onClick={() => { setOpen(false); void logout(); }}>Logout</button> : <Link to="/login" onClick={() => setOpen(false)}>Login</Link>}

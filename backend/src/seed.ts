@@ -1,7 +1,5 @@
 import 'dotenv/config';
 import bcrypt from 'bcryptjs';
-import fs from 'fs/promises';
-import path from 'path';
 import { pool } from './db';
 import { migrate } from './migrate';
 import { slugify, stockStatus } from './util';
@@ -206,8 +204,6 @@ async function main() {
   const password = process.env.SEED_ADMIN_PASSWORD || '';
   const email = (process.env.SEED_ADMIN_EMAIL || 'admin@royals.test').toLowerCase();
   await migrate();
-  const uploadDir = path.resolve(process.env.UPLOAD_DIR || 'uploads');
-  await fs.mkdir(uploadDir, { recursive: true });
   for (const [name, slug] of categories) {
     await pool.query(
       `INSERT INTO categories (name, slug) VALUES ($1, $2)
