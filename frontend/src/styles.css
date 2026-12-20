@@ -82,7 +82,7 @@ button, input, textarea, select { font: inherit; color: inherit; }
   color: var(--text); text-decoration: none;
 }
 .logo:hover { text-decoration: none; }
-.logo img { height: 48px; width: 48px; object-fit: cover; background: #000; }
+.logo img { height: 52px; width: 52px; object-fit: contain; background: transparent; }
 .logo-text { display: grid; gap: 0.1rem; }
 .logo-text strong {
   font-family: var(--serif); font-size: 1.02rem; font-weight: 400;

@@ -1,7 +1,7 @@
 {
   "name": "Grenel Boutique",
   "short_name": "Grenel",
-  "icons": [{ "src": "/grenel-boutique-logo.jpg", "sizes": "720x480", "type": "image/jpeg" }],
+  "icons": [{ "src": "/grenel-mark.png", "sizes": "512x512", "type": "image/png" }],
   "theme_color": "#000000",
   "background_color": "#000000",
   "display": "standalone"

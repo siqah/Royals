@@ -13,6 +13,13 @@ export function Layout({ children }: { children: ReactNode }) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
   const [suggestions, setSuggestions] = useState<{ id: number; name: string; slug: string; priceKsh: number; image: string | null }[]>([]);
+  const [theme, setTheme] = useState(() => localStorage.getItem('grenel.theme') || 'light');
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+    localStorage.setItem('grenel.theme', theme);
+  }, [theme]);
+
   useEffect(() => {
     const term = query.trim();
     if (term.length < 2) {
@@ -46,7 +53,7 @@ export function Layout({ children }: { children: ReactNode }) {
             <span /><span /><span />
           </button>
           <Link to="/" className="logo" aria-label="Grenel Boutique home">
-            <img src="/grenel-boutique-logo.jpg" alt="" />
+            <img src="/grenel-mark.png" alt="" />
             <span className="logo-text">
               <strong>Grenel Boutique</strong>
               <small>For The Elegant Woman</small>
@@ -83,6 +90,9 @@ export function Layout({ children }: { children: ReactNode }) {
               Cart ({cart.count})
             </Link>
             {user ? <button type="button" className="icon-link" onClick={() => void logout()}>Logout</button> : <Link className="icon-link" to="/login">Login</Link>}
+            <button type="button" className="icon-link" aria-label="Toggle colour theme" onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}>
+              {theme === 'dark' ? 'Light' : 'Dark'}
+            </button>
           </nav>
         </div>
       </header>
@@ -109,6 +119,7 @@ export function Layout({ children }: { children: ReactNode }) {
             {user?.role === 'admin' && <Link to="/admin" onClick={() => setOpen(false)}>Admin</Link>}
             {(user?.role === 'admin' || user?.role === 'cashier') && <Link to="/pos" onClick={() => setOpen(false)}>Till</Link>}
             {user ? <button type="button" onClick={() => { setOpen(false); void logout(); }}>Logout</button> : <Link to="/login" onClick={() => setOpen(false)}>Login</Link>}
+            <button type="button" onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}>{theme === 'dark' ? 'Light theme' : 'Dark theme'}</button>
           </nav>
         </div>
       )}
