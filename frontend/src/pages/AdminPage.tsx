@@ -15,6 +15,7 @@ export function AdminGate({ children }: { children: ReactNode }) {
       <aside>
         <p className="eyebrow">Admin</p>
         <NavLink to="/admin" end>Dashboard</NavLink>
+        <NavLink to="/pos">Till</NavLink>
         <NavLink to="/admin/products">Products</NavLink>
         <NavLink to="/admin/orders">Orders</NavLink>
         <NavLink to="/admin/customers">Customers</NavLink>
@@ -334,7 +335,7 @@ export function AdminStaff() {
   return (
     <section>
       <h1>Staff</h1>
-      <p className="muted">Create another admin or a customer account. There is no public admin signup.</p>
+      <p className="muted">Create an admin, a cashier for the till, or a customer account. There is no public admin signup.</p>
       {error && <p className="error" role="alert">{error}</p>}
       {notice && <p role="status">{notice}</p>}
       <form className="stack" onSubmit={onSubmit}>
@@ -344,6 +345,7 @@ export function AdminStaff() {
         <label>Role
           <select value={form.role} onChange={(event) => setForm({ ...form, role: event.target.value })}>
             <option value="admin">Admin</option>
+            <option value="cashier">Cashier</option>
             <option value="customer">Customer</option>
           </select>
         </label>

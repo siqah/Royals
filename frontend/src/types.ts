@@ -27,7 +27,7 @@ export type User = {
   email: string;
   phone: string | null;
   address: string | null;
-  role: 'customer' | 'admin';
+  role: 'customer' | 'admin' | 'cashier';
   createdAt: string;
 };
 

@@ -28,7 +28,7 @@ function toPublic(row: {
   email: string;
   phone: string | null;
   address: string | null;
-  role: 'customer' | 'admin';
+  role: 'customer' | 'admin' | 'cashier';
   created_at: Date | string;
 }): PublicUser {
   return {
@@ -206,4 +206,8 @@ export async function requireUser(req: Request, config: AppConfig): Promise<Publ
 
 export function assertAdmin(user: PublicUser) {
   if (user.role !== 'admin') throw new HttpError(403, 'Admin access required');
+}
+
+export function assertStaff(user: PublicUser) {
+  if (user.role !== 'admin' && user.role !== 'cashier') throw new HttpError(403, 'Till access required');
 }

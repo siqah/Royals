@@ -93,7 +93,10 @@ Orders used sequential ids, and several admin pages loaded an order by that id w
 | Role | Can do |
 | --- | --- |
 | customer | Register, manage profile, cart, wishlist, messages, and own orders |
-| admin | Everything a customer can do, plus products, orders, customers, media, inbox, contact messages, staff accounts, and activity |
+| cashier | Open and close a till, sell, take returns, and read till reports |
+| admin | Everything a customer can do, plus the till, products, orders, customers, media, inbox, contact messages, staff accounts, and activity |
+
+Till prices are read from the database. A sale needs an open shift, and payments must equal the total. M-PESA codes are 10 characters. STK push uses Daraja when credentials are set. Outside production, `MPESA_MOCK` defaults to on and returns a mock code. Live eTIMS submission is not performed; receipts record `not_submitted` until KRA credentials are added.
 
 Password reset tokens are random, stored only as SHA-256 hashes, expire after one hour, and can be used once. The forgot-password response is the same whether or not the email exists. Reset links are emailed when `SMTP_HOST` is set. In development, with no SMTP host, the link is written to the API log and is not returned to the browser.
 

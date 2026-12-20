@@ -10,6 +10,7 @@ import path from 'path';
 import { z } from 'zod';
 import {
   assertAdmin,
+  assertStaff,
   logActivity,
   loginUser,
   logoutUser,
@@ -36,6 +37,19 @@ import { HttpError } from './errors';
 import { FREE_SHIPPING_THRESHOLD, SHIPPING_ZONES } from './shipping';
 import './types';
 import { sendMail } from './mail';
+import { applyStkCallback, startStkPush, stkStatus } from './mpesa';
+import {
+  closeShift,
+  completeSale,
+  currentShift,
+  findSaleByReceipt,
+  lookupCustomer,
+  openShift,
+  returnSale,
+  saleReceipt,
+  shiftReport,
+  voidSale,
+} from './pos';
 import { changeVariantStock, rebuildStock, variantUnits } from './stock';
 import { saveUpload } from './uploads';
 import { asyncHandler, clientIp, money, parseBody, slugify, stockStatus } from './util';
@@ -76,6 +90,15 @@ function auth(config: AppConfig, admin = false) {
   return asyncHandler(async (req, _res, next) => {
     const user = await requireUser(req, config);
     if (admin) assertAdmin(user);
+    req.user = user;
+    next();
+  });
+}
+
+function staff(config: AppConfig) {
+  return asyncHandler(async (req, _res, next) => {
+    const user = await requireUser(req, config);
+    assertStaff(user);
     req.user = user;
     next();
   });
@@ -192,7 +215,7 @@ export function createApp(overrides: Partial<AppConfig> = {}) {
   }));
   app.use((req, _res, next) => {
     if (req.method === 'GET' || req.method === 'HEAD' || req.method === 'OPTIONS') return next();
-    if (req.path === '/api/payments/paystack/webhook') return next();
+    if (req.path === '/api/payments/paystack/webhook' || req.path === '/api/pos/mpesa/callback') return next();
     const origin = req.get('origin');
     if (origin && !config.corsOrigins.includes(origin)) return next(new HttpError(403, 'Origin not allowed'));
     next();
@@ -842,12 +865,12 @@ export function createApp(overrides: Partial<AppConfig> = {}) {
   }));
 
   app.post('/api/admin/users', auth(config, true), asyncHandler(async (req, res) => {
-    const body = parseBody<{ name: string; email: string; password: string; role: 'customer' | 'admin' }>(
+    const body = parseBody<{ name: string; email: string; password: string; role: 'customer' | 'admin' | 'cashier' }>(
       z.object({
         name: z.string().trim().min(2).max(255),
         email: z.string().trim().email().max(255),
         password: passwordSchema,
-        role: z.enum(['customer', 'admin']),
+        role: z.enum(['customer', 'admin', 'cashier']),
       }),
       req.body,
     );
@@ -932,6 +955,177 @@ export function createApp(overrides: Partial<AppConfig> = {}) {
         createdAt: new Date(row.created_at).toISOString(),
       })),
     });
+  }));
+
+  app.get('/api/pos/config', staff(config), asyncHandler(async (_req, res) => {
+    res.json({
+      shopName: config.shopName,
+      shopAddress: config.shopAddress,
+      shopPhone: config.shopPhone,
+      kraPin: config.shopKraPin || null,
+      vatRegistered: config.vatRegistered,
+      vatRate: 0.16,
+      mpesaMock: config.mpesaMock,
+      currency: 'KES',
+    });
+  }));
+
+  app.get('/api/pos/shift', staff(config), asyncHandler(async (req, res) => {
+    res.json({ shift: await currentShift(req.user!.id) });
+  }));
+
+  app.post('/api/pos/shift/open', staff(config), asyncHandler(async (req, res) => {
+    const body = parseBody<{ openingFloat: number }>(
+      z.object({ openingFloat: z.number().min(0).max(1000000) }),
+      req.body,
+    );
+    const shift = await openShift(req.user!.id, body.openingFloat);
+    await logActivity(req.user!.id, req.user!.role, 'pos', 'Opened till', { shiftId: shift.id }, clientIp(req));
+    res.status(201).json({ shift });
+  }));
+
+  app.post('/api/pos/shift/close', staff(config), asyncHandler(async (req, res) => {
+    const body = parseBody<{ closingCash: number; notes?: string }>(
+      z.object({ closingCash: z.number().min(0).max(10000000), notes: z.string().trim().max(400).optional() }),
+      req.body,
+    );
+    const shift = await closeShift(req.user!.id, body.closingCash, body.notes);
+    await logActivity(req.user!.id, req.user!.role, 'pos', 'Closed till', { shiftId: shift.id }, clientIp(req));
+    res.json({ shift });
+  }));
+
+  app.get('/api/pos/customers', staff(config), asyncHandler(async (req, res) => {
+    const phone = String(req.query.phone || '');
+    res.json({ customer: await lookupCustomer(phone) });
+  }));
+
+  app.post('/api/pos/mpesa/stk', staff(config), asyncHandler(async (req, res) => {
+    const body = parseBody<{ phone: string; amount: number }>(
+      z.object({ phone: z.string().trim().min(9).max(20), amount: z.number().positive().max(1000000) }),
+      req.body,
+    );
+    res.status(201).json(await startStkPush(config, req.user!.id, body.phone, body.amount));
+  }));
+
+  app.get('/api/pos/mpesa/stk/:id', staff(config), asyncHandler(async (req, res) => {
+    res.json(await stkStatus(req.params.id, req.user!.id));
+  }));
+
+  app.post('/api/pos/mpesa/callback', asyncHandler(async (req, res) => {
+    const secret = typeof req.query.secret === 'string' ? req.query.secret : undefined;
+    res.json(await applyStkCallback(config, secret, req.body));
+  }));
+
+  app.post('/api/pos/sales', staff(config), asyncHandler(async (req, res) => {
+    const body = parseBody<{
+      items: { productId: number; size: string; color: string; quantity: number }[];
+      payments: { method: 'cash' | 'mpesa' | 'card' | 'bank'; amount: number; tendered?: number; mpesaPhone?: string; mpesaCode?: string; reference?: string }[];
+      discount?: number;
+      discountReason?: string;
+      customerName?: string;
+      customerPhone?: string;
+      customerKraPin?: string;
+    }>(
+      z.object({
+        items: z.array(z.object({
+          productId: z.number().int().positive(),
+          size: z.string().trim().max(20).default(''),
+          color: z.string().trim().max(80).default(''),
+          quantity: z.number().int().min(1).max(20),
+        })).min(1).max(40),
+        payments: z.array(z.object({
+          method: z.enum(['cash', 'mpesa', 'card', 'bank']),
+          amount: z.number().positive(),
+          tendered: z.number().min(0).optional(),
+          mpesaPhone: z.string().trim().max(20).optional(),
+          mpesaCode: z.string().trim().max(20).optional(),
+          reference: z.string().trim().max(80).optional(),
+        })).min(1).max(4),
+        discount: z.number().min(0).optional(),
+        discountReason: z.string().trim().max(200).optional(),
+        customerName: z.string().trim().max(200).optional(),
+        customerPhone: z.string().trim().max(20).optional(),
+        customerKraPin: z.string().trim().max(20).optional(),
+      }),
+      req.body,
+    );
+    const saleId = await completeSale(req.user!, body);
+    await logActivity(req.user!.id, req.user!.role, 'pos', `Till sale ${saleId}`, { saleId }, clientIp(req));
+    res.status(201).json({ receipt: await saleReceipt(config, saleId) });
+  }));
+
+  app.get('/api/pos/sales/:receiptNo', staff(config), asyncHandler(async (req, res) => {
+    const saleId = await findSaleByReceipt(req.params.receiptNo);
+    res.json({ receipt: await saleReceipt(config, saleId) });
+  }));
+
+  app.post('/api/pos/sales/:receiptNo/returns', staff(config), asyncHandler(async (req, res) => {
+    const saleId = await findSaleByReceipt(req.params.receiptNo);
+    const body = parseBody<{
+      reason: string;
+      refundMethod: 'cash' | 'mpesa' | 'card' | 'bank';
+      items: { saleItemId: number; quantity: number }[];
+    }>(
+      z.object({
+        reason: z.string().trim().min(3).max(200),
+        refundMethod: z.enum(['cash', 'mpesa', 'card', 'bank']),
+        items: z.array(z.object({
+          saleItemId: z.number().int().positive(),
+          quantity: z.number().int().min(1).max(20),
+        })).min(1),
+      }),
+      req.body,
+    );
+    const result = await returnSale(req.user!, saleId, body);
+    await logActivity(req.user!.id, req.user!.role, 'pos', `Return on ${req.params.receiptNo}`, result, clientIp(req));
+    res.status(201).json(result);
+  }));
+
+  app.post('/api/pos/sales/:receiptNo/void', auth(config, true), asyncHandler(async (req, res) => {
+    const saleId = await findSaleByReceipt(req.params.receiptNo);
+    await voidSale(req.user!, saleId);
+    await logActivity(req.user!.id, 'admin', 'pos', `Voided ${req.params.receiptNo}`, { saleId }, clientIp(req));
+    res.json({ receipt: await saleReceipt(config, saleId) });
+  }));
+
+  app.get('/api/pos/report', staff(config), asyncHandler(async (req, res) => {
+    const day = typeof req.query.day === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(req.query.day) ? req.query.day : undefined;
+    const mine = req.user!.role === 'cashier' || req.query.scope === 'mine';
+    res.json({ report: await shiftReport(mine ? req.user!.id : null, day) });
+  }));
+
+  app.get('/api/pos/held', staff(config), asyncHandler(async (req, res) => {
+    const rows = await pool.query(
+      `SELECT id, label, payload, created_at FROM pos_held_sales WHERE cashier_id = $1 ORDER BY id DESC`,
+      [req.user!.id],
+    );
+    res.json({
+      held: rows.rows.map((row) => ({
+        id: Number(row.id),
+        label: row.label,
+        payload: row.payload,
+        createdAt: new Date(row.created_at).toISOString(),
+      })),
+    });
+  }));
+
+  app.post('/api/pos/held', staff(config), asyncHandler(async (req, res) => {
+    const body = parseBody<{ label: string; payload: unknown }>(
+      z.object({ label: z.string().trim().min(1).max(80), payload: z.unknown() }),
+      req.body,
+    );
+    const inserted = await pool.query(
+      `INSERT INTO pos_held_sales (cashier_id, label, payload) VALUES ($1, $2, $3::jsonb) RETURNING id`,
+      [req.user!.id, body.label, JSON.stringify(body.payload ?? {})],
+    );
+    res.status(201).json({ id: Number(inserted.rows[0].id) });
+  }));
+
+  app.delete('/api/pos/held/:id', staff(config), asyncHandler(async (req, res) => {
+    const id = Number(req.params.id);
+    const deleted = await pool.query(`DELETE FROM pos_held_sales WHERE id = $1 AND cashier_id = $2 RETURNING id`, [id, req.user!.id]);
+    if (!deleted.rowCount) throw new HttpError(404, 'Held sale not found');
+    res.json({ ok: true });
   }));
 
   app.use('/api', (_req, _res, next) => next(new HttpError(404, 'Not found')));

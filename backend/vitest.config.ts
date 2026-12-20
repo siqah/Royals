@@ -19,6 +19,7 @@ export default defineConfig({
       AUTH_RATE_LIMIT_MAX: '1000',
       UPLOAD_DIR: 'uploads-test',
       AUTO_MIGRATE: 'false',
+      MPESA_MOCK: 'true',
     },
   },
 });

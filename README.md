@@ -23,6 +23,7 @@ The security review of the PHP app, and what replaced each issue, is in [`SECURI
 - Password reset by email when SMTP is configured
 - Stock counted per size and colour, with a size chart and catalog pages
 - Order emails for placement, payment, and status changes, and a Paystack refund when a paid order is cancelled
+- In-store till at `/pos` for cash, M-PESA, card, and split payments, with Kenyan phone numbers, 16% VAT receipts, KRA PIN fields, held sales, returns, voids, and a Nairobi daily report
 
 The interface keeps the dark Royals palette (`#080f1a`, cyan `#00d2ff`, blue `#3a7bd5`) and the Exo typeface, with a light theme, clearer type, and a layout that works on a phone.
 

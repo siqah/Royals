@@ -15,6 +15,7 @@ import { HomePage } from './pages/Home';
 import { OrdersPage } from './pages/OrdersPage';
 import { ProductPage } from './pages/ProductPage';
 import { AboutPage, ContactPage, FaqPage, NotFoundPage, PrivacyPage, ReturnsPage, ServicesPage, ShippingPage, SizeChartPage } from './pages/StaticPages';
+import { PosPage } from './pages/PosPage';
 import { SuccessPage } from './pages/SuccessPage';
 
 function CartSync() {
@@ -71,6 +72,7 @@ export function App() {
         <Route path="/returns" element={<ReturnsPage />} />
         <Route path="/privacy" element={<PrivacyPage />} />
         <Route path="/size-chart" element={<SizeChartPage />} />
+        <Route path="/pos" element={<PosPage />} />
         <Route path="/admin" element={<AdminGate><AdminHome /></AdminGate>} />
         <Route path="/admin/products" element={<AdminGate><AdminProducts /></AdminGate>} />
         <Route path="/admin/products/new" element={<AdminGate><ProductForm /></AdminGate>} />

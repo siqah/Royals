@@ -244,7 +244,26 @@ th, td { text-align: left; padding: 0.65rem; border-bottom: 1px solid var(--line
 .inbox { align-items: start; }
 .card-row { display: flex; justify-content: space-between; gap: 1rem; align-items: center; }
 
+.pos { width: min(1200px, calc(100% - 2rem)); margin: 1rem auto 3rem; display: grid; gap: 1rem; }
+.pos-bar { display: flex; justify-content: space-between; gap: 1rem; align-items: center; flex-wrap: wrap; }
+.pos-bar-actions { display: flex; gap: 0.6rem; align-items: center; flex-wrap: wrap; }
+.pos-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1.2rem; }
+.pos-results, .pos-lines { list-style: none; padding: 0; display: grid; gap: 0.4rem; }
+.pos-results button, .pos-lines li { width: 100%; text-align: left; background: var(--bg); border: 1px solid var(--line); padding: 0.7rem; display: flex; justify-content: space-between; gap: 0.6rem; align-items: center; }
+.pos-open, .pos-side, .receipt { border-top: 1px solid var(--line); padding-top: 1rem; }
+.receipt { font-family: var(--font); }
+.receipt ul { list-style: none; padding: 0; display: grid; gap: 0.6rem; }
+.receipt li { display: flex; justify-content: space-between; gap: 0.8rem; align-items: center; flex-wrap: wrap; }
+.receipt li input { width: 5rem; }
+.pos input, .pos select { width: 100%; background: var(--bg); border: 1px solid var(--line); padding: 0.65rem 0.7rem; }
+
+@media print {
+  .pos-bar, .pos-grid, .pos-open, .pos-side form, .no-print, .header, .footer, .wa, .skip { display: none !important; }
+  .receipt { border: 0; }
+}
+
 @media (max-width: 900px) {
+  .pos-grid { grid-template-columns: 1fr; }
   .grid { grid-template-columns: repeat(2, 1fr); gap: 1rem 0.4rem; }
   .brand-grid { grid-template-columns: repeat(2, 1fr); }
   .nav-links, .header .search { display: none; }

@@ -17,7 +17,7 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
       const path = mode === 'login' ? '/api/auth/login' : '/api/auth/register';
       const result = await api<{ user: User }>(path, { method: 'POST', body: JSON.stringify(form) });
       setUser(result.user);
-      navigate(result.user.role === 'admin' ? '/admin' : '/');
+      navigate(result.user.role === 'admin' ? '/admin' : result.user.role === 'cashier' ? '/pos' : '/');
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : 'Could not sign in');
     }

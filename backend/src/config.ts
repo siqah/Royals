@@ -27,6 +27,19 @@ export type AppConfig = {
   smtpPass: string;
   smtpFrom: string;
   appUrl: string;
+  shopName: string;
+  shopAddress: string;
+  shopPhone: string;
+  shopKraPin: string;
+  vatRegistered: boolean;
+  mpesaMock: boolean;
+  mpesaBaseUrl: string;
+  mpesaConsumerKey: string;
+  mpesaConsumerSecret: string;
+  mpesaShortcode: string;
+  mpesaPasskey: string;
+  mpesaCallbackUrl: string;
+  mpesaCallbackSecret: string;
 };
 
 function required(name: string, minLength = 1): string {
@@ -73,5 +86,18 @@ export function getConfig(): AppConfig {
     smtpPass: process.env.SMTP_PASS || '',
     smtpFrom: process.env.SMTP_FROM?.trim() || '',
     appUrl: (process.env.APP_URL || 'http://localhost:5173').replace(/\/$/, ''),
+    shopName: process.env.SHOP_NAME?.trim() || 'Royals',
+    shopAddress: process.env.SHOP_ADDRESS?.trim() || 'Nairobi, Kenya',
+    shopPhone: process.env.SHOP_PHONE?.trim() || '+254 795 786 918',
+    shopKraPin: process.env.SHOP_KRA_PIN?.trim().toUpperCase() || '',
+    vatRegistered: process.env.SHOP_VAT_REGISTERED !== 'false',
+    mpesaMock: !isProduction && process.env.MPESA_MOCK !== 'false',
+    mpesaBaseUrl: (process.env.MPESA_BASE_URL || 'https://sandbox.safaricom.co.ke').replace(/\/$/, ''),
+    mpesaConsumerKey: process.env.MPESA_CONSUMER_KEY?.trim() || '',
+    mpesaConsumerSecret: process.env.MPESA_CONSUMER_SECRET?.trim() || '',
+    mpesaShortcode: process.env.MPESA_SHORTCODE?.trim() || '',
+    mpesaPasskey: process.env.MPESA_PASSKEY?.trim() || '',
+    mpesaCallbackUrl: process.env.MPESA_CALLBACK_URL?.trim() || '',
+    mpesaCallbackSecret: process.env.MPESA_CALLBACK_SECRET?.trim() || '',
   };
 }

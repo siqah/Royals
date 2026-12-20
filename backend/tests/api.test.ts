@@ -405,4 +405,63 @@ describe('Royals API', () => {
     }).expect(201);
     expect(created.body.user.role).toBe('admin');
   });
+
+  it('runs a Kenyan till sale with cash, M-PESA, VAT, and a return', async () => {
+    const productId = await createProduct(4, 3200);
+    await request(app).post('/api/pos/shift/open').send({ openingFloat: 1000 }).expect(401);
+
+    const customer = request.agent(app);
+    await customer.post('/api/auth/register').send({ name: 'Buyer', email: 'buyer@example.com', password }).expect(201);
+    await customer.post('/api/pos/shift/open').send({ openingFloat: 1000 }).expect(403);
+
+    const till = request.agent(app);
+    await till.post('/api/auth/register').send({ name: 'Cashier', email: 'till@example.com', password }).expect(201);
+    await pool.query(`UPDATE users SET role = 'cashier' WHERE email = 'till@example.com'`);
+    await till.post('/api/pos/sales').send({
+      items: [{ productId, size: '40', color: 'Black', quantity: 1 }],
+      payments: [{ method: 'cash', amount: 3200, tendered: 3500 }],
+    }).expect(409);
+
+    await till.post('/api/pos/shift/open').send({ openingFloat: 1000 }).expect(201);
+    const stk = await till.post('/api/pos/mpesa/stk').send({ phone: '0712345678', amount: 1200 }).expect(201);
+    expect(stk.body.mpesaCode).toMatch(/^[A-Z0-9]{10}$/);
+    expect(stk.body.phone).toBe('254712345678');
+
+    const sale = await till.post('/api/pos/sales').send({
+      items: [{ productId, size: '40', color: 'Black', quantity: 1 }],
+      payments: [{ method: 'cash', amount: 3200, tendered: 3500 }],
+      customerName: 'Amina',
+      customerPhone: '0712345678',
+    }).expect(201);
+    expect(sale.body.receipt.total).toBe(3200);
+    expect(sale.body.receipt.vatAmount).toBe(441.38);
+    expect(sale.body.receipt.taxableAmount).toBe(2758.62);
+    expect(sale.body.receipt.receiptNo).toMatch(/^RYL-\d{8}-\d{6}$/);
+    expect(sale.body.receipt.payments[0].changeDue).toBe(300);
+    expect(sale.body.receipt.payments[0].method).toBe('cash');
+    const stock = await pool.query('SELECT units_available FROM products WHERE id = $1', [productId]);
+    expect(Number(stock.rows[0].units_available)).toBe(3);
+
+    await till.post('/api/pos/sales').send({
+      items: [{ productId, size: '40', color: 'Black', quantity: 1 }],
+      payments: [{ method: 'cash', amount: 1, tendered: 1 }],
+    }).expect(400);
+
+    const returned = await till.post(`/api/pos/sales/${sale.body.receipt.receiptNo}/returns`).send({
+      reason: 'Wrong size',
+      refundMethod: 'cash',
+      items: [{ saleItemId: sale.body.receipt.items[0].id, quantity: 1 }],
+    }).expect(201);
+    expect(returned.body.amount).toBe(3200);
+    const restored = await pool.query('SELECT units_available FROM products WHERE id = $1', [productId]);
+    expect(Number(restored.rows[0].units_available)).toBe(4);
+
+    const report = await till.get('/api/pos/report').expect(200);
+    expect(report.body.report.sales).toBe(1);
+    expect(report.body.report.payments.cash).toBe(3200);
+    expect(stk.body.status).toBe('success');
+
+    const closed = await till.post('/api/pos/shift/close').send({ closingCash: 1000 }).expect(200);
+    expect(closed.body.shift.expectedCash).toBe(1000);
+  });
 });

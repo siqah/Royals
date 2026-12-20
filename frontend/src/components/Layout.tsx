@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
-import { Link, NavLink, useNavigate } from 'react-router-dom';
+import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { api } from '../api';
 import { useAuth } from '../auth';
 import { useCart } from '../cart';
@@ -9,6 +9,7 @@ export function Layout({ children }: { children: ReactNode }) {
   const { user, logout } = useAuth();
   const cart = useCart();
   const navigate = useNavigate();
+  const location = useLocation();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
   const [suggestions, setSuggestions] = useState<{ id: number; name: string; slug: string; priceKsh: number; image: string | null }[]>([]);
@@ -37,6 +38,10 @@ export function Layout({ children }: { children: ReactNode }) {
     event.preventDefault();
     setSuggestions([]);
     navigate(`/?search=${encodeURIComponent(query.trim())}`);
+  }
+
+  if (location.pathname.startsWith('/pos')) {
+    return <div className="site">{children}</div>;
   }
 
   return (
@@ -79,6 +84,7 @@ export function Layout({ children }: { children: ReactNode }) {
             )}
           </form>
           <nav className="header-links" aria-label="Account">
+            {(user?.role === 'admin' || user?.role === 'cashier') && <Link className="icon-link" to="/pos">Till</Link>}
             <Link to="/cart" className="icon-link" aria-label={`Cart, ${cart.count} items`}>
               Cart ({cart.count})
             </Link>
@@ -114,6 +120,7 @@ export function Layout({ children }: { children: ReactNode }) {
             <Link to="/services" onClick={() => setOpen(false)}>Services</Link>
             <Link to="/wishlist" onClick={() => setOpen(false)}>Wishlist</Link>
             {user?.role === 'admin' && <Link to="/admin" onClick={() => setOpen(false)}>Admin</Link>}
+            {(user?.role === 'admin' || user?.role === 'cashier') && <Link to="/pos" onClick={() => setOpen(false)}>Till</Link>}
             {user ? <button type="button" onClick={() => { setOpen(false); void logout(); }}>Logout</button> : <Link to="/login" onClick={() => setOpen(false)}>Login</Link>}
           </nav>
         </div>
