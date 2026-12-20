@@ -10,5 +10,6 @@ uploads-test/
 backend/uploads/
 backend/uploads-test/
 frontend/dist/
+frontend/.vite/
 .DS_Store
 *.tsbuildinfo
