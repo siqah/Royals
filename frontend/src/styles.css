@@ -290,9 +290,17 @@ th, td { text-align: left; padding: 0.65rem; border-bottom: 1px solid var(--line
   }
   .logo { margin-right: auto; min-width: 0; }
   .logo img { height: 40px; }
-  .logo span { display: none; }
+  .logo span { display: inline; font-size: 0.78rem; letter-spacing: 0.04em; }
   .header-links a[href="/login"],
   .header-links button.icon-link { display: none; }
+}
+
+@media (max-width: 420px) {
+  .header-inner, .wrap { width: calc(100% - 1rem); }
+  .logo { gap: 0.3rem; }
+  .logo span { font-size: 0.62rem; letter-spacing: 0.02em; }
+  .logo img { height: 28px; }
+  .header-links .icon-link { font-size: 0.8rem; }
 }
 
 @media (max-width: 900px) {

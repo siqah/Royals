@@ -46,8 +46,8 @@ export function Layout({ children }: { children: ReactNode }) {
             <span /><span /><span />
           </button>
           <Link to="/" className="logo" aria-label="Grenel Boutique home">
-            <img src="/grenel-boutique-logo.jpg" alt="" />
             <span>Grenel Boutique</span>
+            <img src="/grenel-boutique-logo.jpg" alt="" />
           </Link>
           <nav className="nav-links" aria-label="Shop">
             <Link to="/">Home</Link>
