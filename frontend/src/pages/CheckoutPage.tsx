@@ -16,6 +16,7 @@ export function CheckoutPage() {
   const [zones, setZones] = useState<ShippingZone[]>([]);
   const [zoneId, setZoneId] = useState('nairobi-e');
   const [mock, setMock] = useState(false);
+  const [cardReady, setCardReady] = useState(false);
   const [customer, setCustomer] = useState<Customer>({ name: '', email: '', phone: '', address: '' });
   const [quote, setQuote] = useState<Quote | null>(null);
   const [error, setError] = useState('');
@@ -34,10 +35,11 @@ export function CheckoutPage() {
   }, [user]);
 
   useEffect(() => {
-    api<{ shippingZones: ShippingZone[]; mockPayments: boolean }>('/api/config')
+    api<{ shippingZones: ShippingZone[]; mockPayments: boolean; paystackPublicKey: string | null }>('/api/config')
       .then((config) => {
         setZones(config.shippingZones);
         setMock(config.mockPayments);
+        setCardReady(config.mockPayments || Boolean(config.paystackPublicKey));
         if (config.shippingZones[0]) setZoneId(config.shippingZones[0].id);
       })
       .catch((reason: Error) => setError(reason.message));
@@ -199,11 +201,13 @@ export function CheckoutPage() {
             <div className="stack">
               <h2>Payment</h2>
               <p><strong>Ship to:</strong> {customer.address}</p>
-              <p className="muted">Card and M-PESA are confirmed with Paystack before the order is marked paid. Pay on delivery stays pending until you receive the pair.</p>
+              <p className="muted">{cardReady ? 'Card and M-PESA are confirmed with Paystack before the order is marked paid. Pay on delivery stays pending until you receive the pair.' : 'Card and M-PESA checkout is not available yet. You can pay on delivery.'}</p>
               <div className="hero-actions">
-                <button type="button" className="btn" disabled={busy || !quote} onClick={() => void place('paystack')}>
-                  {busy ? 'Please wait…' : mock ? 'Pay now (test mode)' : 'Pay with card or M-PESA'}
-                </button>
+                {cardReady && (
+                  <button type="button" className="btn" disabled={busy || !quote} onClick={() => void place('paystack')}>
+                    {busy ? 'Please wait…' : mock ? 'Pay now (test mode)' : 'Pay with card or M-PESA'}
+                  </button>
+                )}
                 <button type="button" className="btn btn-ghost" disabled={busy || !quote} onClick={() => void place('cod')}>Pay on delivery</button>
                 <button type="button" className="btn btn-ghost" onClick={() => setStep(3)}>Back</button>
               </div>
