@@ -171,6 +171,20 @@ function art(label: string, accent: string) {
 </svg>`;
 }
 
+async function setDemoImage(productId: number, slug: string) {
+  const imagePath = `/products/${slug}.jpg`;
+  const updated = await pool.query(
+    `UPDATE product_images SET path = $1 WHERE product_id = $2 AND is_primary = true`,
+    [imagePath, productId],
+  );
+  if (!updated.rowCount) {
+    await pool.query(
+      `INSERT INTO product_images (product_id, path, sort_order, is_primary) VALUES ($1, $2, 0, true)`,
+      [productId, imagePath],
+    );
+  }
+}
+
 async function main() {
   const password = process.env.SEED_ADMIN_PASSWORD || '';
   const email = (process.env.SEED_ADMIN_EMAIL || 'admin@royals.test').toLowerCase();
@@ -219,15 +233,7 @@ async function main() {
     if (!inserted.rowCount) {
       const existing = await pool.query('SELECT id FROM products WHERE slug = $1', [slug]);
       if (existing.rowCount) {
-        const file = `seed-${slug}.svg`;
-        const image = art(product.name, product.accent);
-        await fs.writeFile(path.join(uploadDir, file), image);
-        await pool.query(
-          `INSERT INTO media (kind, original_name, stored_name, mime, size_bytes, bytes)
-           VALUES ('image', $1, $2, 'image/svg+xml', $3, $4)
-           ON CONFLICT (stored_name) DO UPDATE SET bytes = EXCLUDED.bytes, size_bytes = EXCLUDED.size_bytes`,
-          [`${slug}.svg`, file, Buffer.byteLength(image), Buffer.from(image)],
-        );
+        await setDemoImage(Number(existing.rows[0].id), slug);
       }
       continue;
     }
@@ -252,19 +258,7 @@ async function main() {
         );
       }
     }
-    const file = `seed-${slug}.svg`;
-    const image = art(product.name, product.accent);
-    await fs.writeFile(path.join(uploadDir, file), image);
-    await pool.query(
-      `INSERT INTO media (kind, original_name, stored_name, mime, size_bytes, bytes)
-       VALUES ('image', $1, $2, 'image/svg+xml', $3, $4)
-       ON CONFLICT (stored_name) DO UPDATE SET bytes = EXCLUDED.bytes, size_bytes = EXCLUDED.size_bytes`,
-      [`${slug}.svg`, file, Buffer.byteLength(image), Buffer.from(image)],
-    );
-    await pool.query(
-      `INSERT INTO product_images (product_id, path, sort_order, is_primary) VALUES ($1, $2, 0, true)`,
-      [id, `/api/media/${file}`],
-    );
+    await setDemoImage(id, slug);
     if (product.featured) {
       await pool.query(
         'INSERT INTO featured_products (product_id, position) VALUES ($1, $2) ON CONFLICT DO NOTHING',
