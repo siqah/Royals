@@ -44,16 +44,16 @@ export function HomePage() {
         limit: '24',
       }).toString()}`).then((data) => {
         if (!cancel) {
-          setResults(data.products);
-          setTotal(data.total);
+          setResults(Array.isArray(data.products) ? data.products : []);
+          setTotal(Number(data.total) || 0);
         }
       })
       : api<{ featured: Product[]; newest: Product[]; recommended: Product[]; categories: Category[] }>('/api/home').then((data) => {
         if (cancel) return;
-        setFeatured(data.featured);
-        setNewest(data.newest);
-        setRecommended(data.recommended);
-        setCategories(data.categories);
+        setFeatured(Array.isArray(data.featured) ? data.featured : []);
+        setNewest(Array.isArray(data.newest) ? data.newest : []);
+        setRecommended(Array.isArray(data.recommended) ? data.recommended : []);
+        setCategories(Array.isArray(data.categories) ? data.categories : []);
       });
     request.catch((reason: Error) => {
       if (!cancel) setError(reason.message);
@@ -146,7 +146,7 @@ export function HomePage() {
 }
 
 function Section({ title, href, products, onQuick }: { title: string; href: string; products: Product[]; onQuick: (id: number) => void }) {
-  if (!products.length) return null;
+  if (!products?.length) return null;
   return (
     <section>
       <div className="section-head">

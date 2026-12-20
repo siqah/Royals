@@ -22,6 +22,10 @@ export async function api<T>(path: string, options: RequestInit = {}, retry = tr
     const refresh = await fetch(`${base}/api/auth/refresh`, { method: 'POST', credentials: 'include' });
     if (refresh.ok) return api<T>(path, options, false);
   }
+  const contentType = response.headers.get('content-type') || '';
+  if (!contentType.includes('application/json')) {
+    throw new ApiError(response.status, 'The shop could not load');
+  }
   const data = await response.json().catch(() => ({}));
   if (!response.ok) {
     const message = typeof data.error === 'string' ? data.error : 'Request failed';
