@@ -16,7 +16,7 @@ export function AdminGate({ children }: { children: ReactNode }) {
         <p className="eyebrow">Admin</p>
         <NavLink to="/admin" end>Dashboard</NavLink>
         <NavLink to="/pos">Till</NavLink>
-        <NavLink to="/admin/products">Products</NavLink>
+        <NavLink to="/admin/products">Clothes</NavLink>
         <NavLink to="/admin/orders">Orders</NavLink>
         <NavLink to="/admin/customers">Customers</NavLink>
         <NavLink to="/admin/media">Ads and video</NavLink>
@@ -61,7 +61,7 @@ export function AdminProducts() {
   useEffect(load, []);
   return (
     <section>
-      <div className="section-head"><h1>Products</h1><Link className="btn" to="/admin/products/new">Add product</Link></div>
+      <div className="section-head"><h1>Clothes</h1><Link className="btn" to="/admin/products/new">Add a piece</Link></div>
       {error && <p className="error" role="alert">{error}</p>}
       <table>
         <thead><tr><th>Name</th><th>Price</th><th>Stock</th><th></th></tr></thead>
@@ -87,8 +87,8 @@ export function ProductForm() {
   const [categories, setCategories] = useState<Category[]>([]);
   const [error, setError] = useState('');
   const [form, setForm] = useState({
-    name: '', description: '', priceKsh: 2800, unitsAvailable: 10, categorySlug: 'nike',
-    genderCategory: 'all', sizes: '40,41,42,43,44,45', colors: 'Black', featured: false, rating: 0,
+    name: '', description: '', priceKsh: 4500, unitsAvailable: 10, categorySlug: 'dresses',
+    genderCategory: 'women', sizes: 'XS,S,M,L,XL,XXL', colors: 'Ivory', featured: false, rating: 0,
   });
 
   useEffect(() => {
@@ -101,8 +101,8 @@ export function ProductForm() {
         description: product.description,
         priceKsh: product.priceKsh,
         unitsAvailable: product.variants?.[0]?.units ?? product.unitsAvailable,
-        categorySlug: product.category?.slug || 'other',
-        genderCategory: product.genderCategory,
+        categorySlug: product.category?.slug || 'dresses',
+        genderCategory: 'women',
         sizes: product.sizes.join(','),
         colors: product.colors.join(','),
         featured: product.featured,
@@ -115,6 +115,7 @@ export function ProductForm() {
     event.preventDefault();
     const payload = {
       ...form,
+      genderCategory: 'women',
       priceKsh: Number(form.priceKsh),
       unitsAvailable: Number(form.unitsAvailable),
       rating: Number(form.rating) || null,
@@ -123,8 +124,8 @@ export function ProductForm() {
     };
     try {
       const path = editing ? `/api/admin/products/${id}` : '/api/admin/products';
-      await api(path, { method: editing ? 'PATCH' : 'POST', body: JSON.stringify(payload) });
-      navigate('/admin/products');
+      const saved = await api<{ product: Product }>(path, { method: editing ? 'PATCH' : 'POST', body: JSON.stringify(payload) });
+      navigate(editing ? '/admin/products' : `/admin/products/${saved.product.id}`);
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : 'Could not save');
     }
@@ -139,28 +140,24 @@ export function ProductForm() {
 
   return (
     <section>
-      <h1>{editing ? 'Edit product' : 'Add product'}</h1>
+      <h1>{editing ? 'Edit piece' : 'Add a new piece'}</h1>
+      <p className="muted">Save the piece first, then upload photos. Sizes and colours are separated by commas. Use XS, S, M, L, XL, XXL for clothes, or One size for accessories.</p>
       {error && <p className="error" role="alert">{error}</p>}
       <form className="stack" onSubmit={onSubmit}>
         <label>Name<input value={form.name} onChange={(event) => setForm({ ...form, name: event.target.value })} required /></label>
         <label>Description<textarea value={form.description} onChange={(event) => setForm({ ...form, description: event.target.value })} required rows={5} /></label>
-        <label>Price (KES)<input type="number" min={1} value={form.priceKsh} onChange={(event) => setForm({ ...form, priceKsh: Number(event.target.value) })} /></label>
+        <label>Price (KSh)<input type="number" min={1} value={form.priceKsh} onChange={(event) => setForm({ ...form, priceKsh: Number(event.target.value) })} /></label>
         <label>Units per size and colour<input type="number" min={0} value={form.unitsAvailable} onChange={(event) => setForm({ ...form, unitsAvailable: Number(event.target.value) })} /></label>
-        <label>Brand
+        <label>Collection
           <select value={form.categorySlug} onChange={(event) => setForm({ ...form, categorySlug: event.target.value })}>
             {categories.map((category) => <option key={category.slug} value={category.slug}>{category.name}</option>)}
             {categories.length === 0 && <option value={form.categorySlug}>{form.categorySlug}</option>}
           </select>
         </label>
-        <label>Category
-          <select value={form.genderCategory} onChange={(event) => setForm({ ...form, genderCategory: event.target.value })}>
-            {['all', 'men', 'women', 'children', 'unisex', 'casual', 'formal', 'sports'].map((value) => <option key={value}>{value}</option>)}
-          </select>
-        </label>
         <label>Sizes<input value={form.sizes} onChange={(event) => setForm({ ...form, sizes: event.target.value })} /></label>
         <label>Colours<input value={form.colors} onChange={(event) => setForm({ ...form, colors: event.target.value })} /></label>
         <label className="check"><input type="checkbox" checked={form.featured} onChange={(event) => setForm({ ...form, featured: event.target.checked })} /> Featured</label>
-        <button className="btn" type="submit">Save product</button>
+        <button className="btn" type="submit">{editing ? 'Save piece' : 'Save and add photos'}</button>
       </form>
       {editing && (
         <div className="stack">

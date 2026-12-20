@@ -101,7 +101,7 @@ export function ProductPage() {
       </article>
       {related.length > 0 && (
         <section>
-          <h2>More from this brand</h2>
+          <h2>More from this collection</h2>
           <div className="grid">{related.map((item) => <ProductCard key={item.id} product={item} />)}</div>
         </section>
       )}

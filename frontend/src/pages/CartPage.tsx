@@ -8,8 +8,8 @@ export function CartPage() {
     return (
       <div className="wrap empty-state">
         <h1>Your cart is empty</h1>
-        <p>The wall is full. Start with new arrivals.</p>
-        <Link className="btn" to="/?section=new">Browse sneakers</Link>
+        <p>The collection is ready. Start with new arrivals.</p>
+        <Link className="btn" to="/?section=new">Browse clothes</Link>
       </div>
     );
   }

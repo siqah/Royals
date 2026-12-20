@@ -6,15 +6,23 @@ import { QuickView } from '../components/QuickView';
 import { asset } from '../format';
 import type { Category, Product } from '../types';
 
-const brands = ['nike', 'adidas', 'jordan', 'puma', 'newbalance', 'vans', 'clarks', 'fila', 'converse', 'timberland', 'gucci', 'lv'];
+const collections = [
+  { slug: 'dresses', name: 'Dresses' },
+  { slug: 'tops', name: 'Tops & Blouses' },
+  { slug: 'skirts', name: 'Skirts' },
+  { slug: 'trousers', name: 'Trousers' },
+  { slug: 'coords', name: 'Co-ords & Jumpsuits' },
+  { slug: 'occasion', name: 'Occasion' },
+  { slug: 'outerwear', name: 'Outerwear' },
+  { slug: 'accessories', name: 'Accessories' },
+];
 
 export function HomePage() {
   const [params] = useSearchParams();
   const search = params.get('search') || '';
   const brand = params.get('brand') || '';
-  const gender = params.get('gender') || '';
   const section = params.get('section') || '';
-  const filtered = Boolean(search || brand || gender || section);
+  const filtered = Boolean(search || brand || section);
   const [featured, setFeatured] = useState<Product[]>([]);
   const [newest, setNewest] = useState<Product[]>([]);
   const [recommended, setRecommended] = useState<Product[]>([]);
@@ -28,7 +36,7 @@ export function HomePage() {
 
   useEffect(() => {
     setPage(1);
-  }, [search, brand, gender, section]);
+  }, [search, brand, section]);
 
   useEffect(() => {
     let cancel = false;
@@ -38,7 +46,6 @@ export function HomePage() {
       ? api<{ products: Product[]; total: number }>(`/api/products?${new URLSearchParams({
         ...(search ? { search } : {}),
         ...(brand ? { brand } : {}),
-        ...(gender ? { gender } : {}),
         ...(section ? { section } : {}),
         page: String(page),
         limit: '24',
@@ -63,40 +70,41 @@ export function HomePage() {
     return () => {
       cancel = true;
     };
-  }, [search, brand, gender, section, filtered, page]);
+  }, [search, brand, section, filtered, page]);
 
   const pool = [...featured, ...newest, ...recommended];
-  const brandTiles = ['nike', 'adidas', 'newbalance', 'jordan', 'puma', 'vans'].filter((slug) => (
-    categories.length === 0 || categories.some((category) => category.slug === slug) || brands.includes(slug)
+  const tiles = collections.filter((collection) => (
+    categories.length === 0 || categories.some((category) => category.slug === collection.slug)
   ));
 
   return (
     <>
       {!filtered && (
         <section className="hero">
-          <div>
-            <h1>New arrivals</h1>
-            <p>Shop our latest collection</p>
-            <Link className="btn btn-ghost" to="/?section=new">Shop now</Link>
+          <div className="hero-copy">
+            <p className="eyebrow">Grenel Boutique</p>
+            <h1>For The Elegant Woman</h1>
+            <p>Dresses, workwear, and occasion pieces from Digital Shopping Mall, Nairobi.</p>
+            <Link className="btn btn-ghost" to="/?section=new">Shop new arrivals</Link>
           </div>
         </section>
       )}
       <div className="wrap">
-        {loading && <p role="status">Loading the wall…</p>}
+        {loading && <p role="status">Loading the collection…</p>}
         {error && <p className="error" role="alert">{error}</p>}
         {filtered && !loading && (
           <section>
             <div className="section-head">
-              <h2>{search ? `Results for “${search}”` : brand ? brandsLabel(brand) : gender ? gender[0].toUpperCase() + gender.slice(1) : section === 'new' ? 'New arrivals' : section}</h2>
+              <h2>{search ? `Results for “${search}”` : brand ? collectionName(brand, categories) : section === 'new' ? 'New arrivals' : section === 'featured' ? 'Best selling' : 'Recommended'}</h2>
+              <p className="muted">{total} pieces</p>
             </div>
-            {results.length === 0 ? <p className="empty">Nothing matches that filter yet.</p> : (
+            {results.length === 0 ? <p className="empty">No pieces match that search.</p> : (
               <div className="grid">{results.map((product) => <ProductCard key={product.id} product={product} onQuickView={(item) => setQuickId(item.id)} />)}</div>
             )}
             {total > 24 && (
               <div className="view-all">
                 <button type="button" className="btn btn-ghost" disabled={page <= 1} onClick={() => setPage((value) => value - 1)}>Previous</button>
-                <span className="muted">Page {page} of {Math.ceil(total / 24)}</span>
-                <button type="button" className="btn btn-ghost" disabled={page >= Math.ceil(total / 24)} onClick={() => setPage((value) => value + 1)}>Next</button>
+                <button type="button" className="btn" disabled={page * 24 >= total} onClick={() => setPage((value) => value + 1)}>Next</button>
               </div>
             )}
           </section>
@@ -111,26 +119,26 @@ export function HomePage() {
       {!filtered && !loading && (
         <section className="lifestyle">
           <div>
-            <h2>Time to step out</h2>
+            <h2>Evening, work, and weekend</h2>
             <p>Nairobi delivery from KSh200.00</p>
-            <Link className="btn btn-ghost" to="/?section=recommended">Shop now</Link>
+            <Link className="btn btn-ghost" to="/?section=recommended">Shop the edit</Link>
           </div>
         </section>
       )}
       <div className="wrap">
         {!filtered && !loading && (
           <>
-            <section id="brands">
-              <div className="section-head"><h2>Shop by brand</h2></div>
+            <section id="collections">
+              <div className="section-head"><h2>Shop by collection</h2></div>
               <div className="brand-grid">
-                {brandTiles.map((slug) => {
-                  const match = pool.find((product) => product.category?.slug === slug);
+                {tiles.map((collection) => {
+                  const match = pool.find((product) => product.category?.slug === collection.slug);
                   return (
-                    <Link key={slug} to={`/?brand=${slug}`} className="brand-tile">
+                    <Link key={collection.slug} to={`/?brand=${collection.slug}`} className="brand-tile">
                       <span className="tile-photo">
-                        {match?.image ? <img src={asset(match.image)} alt="" /> : <span className="art">{label(slug)}</span>}
+                        {match?.image ? <img src={asset(match.image)} alt="" /> : <span className="art">{collection.name}</span>}
                       </span>
-                      <span>{label(slug)} →</span>
+                      <span>{collection.name}</span>
                     </Link>
                   );
                 })}
@@ -158,12 +166,8 @@ function Section({ title, href, products, onQuick }: { title: string; href: stri
   );
 }
 
-function label(slug: string) {
-  if (slug === 'newbalance') return 'New Balance';
-  if (slug === 'lv') return 'LV';
-  return slug.charAt(0).toUpperCase() + slug.slice(1);
-}
-
-function brandsLabel(slug: string) {
-  return label(slug);
+function collectionName(slug: string, categories: Category[]) {
+  return categories.find((category) => category.slug === slug)?.name
+    || collections.find((collection) => collection.slug === slug)?.name
+    || 'Collection';
 }

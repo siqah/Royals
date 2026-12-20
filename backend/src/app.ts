@@ -710,7 +710,7 @@ export function createApp(overrides: Partial<AppConfig> = {}) {
   app.post('/api/admin/products', auth(config, true), asyncHandler(async (req, res) => {
     const body = parseBody<z.infer<typeof productSchema>>(productSchema, req.body);
     const category = await pool.query('SELECT id FROM categories WHERE slug = $1', [body.categorySlug]);
-    if (!category.rowCount) throw new HttpError(400, 'Unknown brand');
+    if (!category.rowCount) throw new HttpError(400, 'Unknown collection');
     let slug = slugify(body.name);
     const clash = await pool.query('SELECT 1 FROM products WHERE slug = $1', [slug]);
     if (clash.rowCount) slug = `${slug}-${Date.now().toString().slice(-4)}`;
@@ -735,7 +735,7 @@ export function createApp(overrides: Partial<AppConfig> = {}) {
     if (!existing.rowCount) throw new HttpError(404, 'Product not found');
     const body = parseBody<z.infer<typeof productSchema>>(productSchema, req.body);
     const category = await pool.query('SELECT id FROM categories WHERE slug = $1', [body.categorySlug]);
-    if (!category.rowCount) throw new HttpError(400, 'Unknown brand');
+    if (!category.rowCount) throw new HttpError(400, 'Unknown collection');
     await pool.query(
       `UPDATE products
        SET name = $1, description = $2, price_ksh = $3, units_available = $4, category_id = $5,

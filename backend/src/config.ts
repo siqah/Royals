@@ -88,7 +88,7 @@ export function getConfig(): AppConfig {
     paystackPublicKey,
     paystackCallbackUrl: process.env.PAYSTACK_CALLBACK_URL?.trim() || '',
     paystackMock: mockRequested && !isProduction,
-    uploadDir: process.env.UPLOAD_DIR || 'uploads',
+    uploadDir: process.env.UPLOAD_DIR || (process.env.CURSOR_APP_ID || process.env.VERCEL ? '/tmp/grenel-uploads' : 'uploads'),
     imageMaxBytes: Number(process.env.IMAGE_MAX_BYTES || 8 * 1024 * 1024),
     videoMaxBytes: Number(process.env.VIDEO_MAX_BYTES || 50 * 1024 * 1024),
     rateLimitWindowMs: Number(process.env.RATE_LIMIT_WINDOW_MS || 15 * 60 * 1000),

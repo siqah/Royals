@@ -12,9 +12,9 @@ export function AboutPage() {
       <p>For The Elegant Woman. Visit us at Digital Shopping Mall, Moi Avenue - Shop G32, Nairobi.</p>
       <p>Call or WhatsApp +254 724 797975 or +254 769 079067.</p>
       <div className="cards-3">
-        <article><h2>Mission</h2><p>Curate footwear and accessories and make the shopping experience feel personal.</p></article>
-        <article><h2>Vision</h2><p>Be East Africa’s most trusted name for premium sneakers, known for quality and service.</p></article>
-        <article><h2>Promise</h2><p>Every pair at Grenel Boutique is listed with its real price in KSh, real sizes, and real stock.</p></article>
+        <article><h2>Mission</h2><p>Dress the elegant woman with considered clothes and make shopping feel personal.</p></article>
+        <article><h2>Vision</h2><p>Be Nairobi’s trusted boutique for women’s clothing, known for fit, quality, and service.</p></article>
+        <article><h2>Promise</h2><p>Every piece at Grenel Boutique is listed with its real price in KSh, real sizes, and real stock.</p></article>
       </div>
     </div>
   );
@@ -25,7 +25,7 @@ export function ServicesPage() {
     ['Nairobi delivery', 'Zone pricing from KSh200.00, and free shipping once an order reaches KSh20,000.00.'],
     ['Card and M-PESA', 'Paystack confirms the payment on the server before an order is marked paid.'],
     ['Pay on delivery', 'Still available. The order stays pending until it is handed over.'],
-    ['Easy returns', 'Contact the shop within 7 days if a pair is unworn and you need a return.'],
+    ['Easy returns', 'Contact the shop within 7 days if a piece is unworn and you need a return.'],
     ['Shop messages', 'Signed-in customers can write to the admin inbox.'],
     ['Same-day areas', 'Selected Nairobi zones can be turned around the same day when stock is in the shop.'],
   ];
@@ -81,7 +81,7 @@ export function ShippingPage() {
   return (
     <div className="wrap prose">
       <h1>Shipping</h1>
-      <p>Delivery fees follow the same Nairobi zones the old checkout used. Orders of KSh20,000.00 and above ship free.</p>
+      <p>Delivery fees follow Nairobi zones. Orders of KSh20,000.00 and above ship free.</p>
       <ul>{zones.map((zone) => <li key={zone.id}><strong>{zone.name}</strong> — {ksh(zone.cost)}. {zone.areas}</li>)}</ul>
     </div>
   );
@@ -106,7 +106,7 @@ export function ReturnsPage() {
   return (
     <div className="wrap prose">
       <h1>Returns</h1>
-      <p>Unworn pairs can be discussed for return within 7 days of delivery. Call or WhatsApp +254 724 797975 or +254 769 079067 with your order number.</p>
+      <p>Unworn pieces can be discussed for return within 7 days of delivery. Call or WhatsApp +254 724 797975 or +254 769 079067 with your order number.</p>
     </div>
   );
 }
@@ -124,28 +124,25 @@ export function SizeChartPage() {
   return (
     <div className="wrap prose">
       <h1>Size chart</h1>
-      <p>Grenel Boutique lists EU sizes. If you are between sizes, choose the larger size.</p>
+      <p>Clothes are listed from XS to XXL. If you are between sizes, choose the larger size. Measurements are body measurements, not garment measurements.</p>
       <table>
         <thead>
-          <tr><th>EU</th><th>UK</th><th>US men</th><th>US women</th><th>Foot length</th></tr>
+          <tr><th>Size</th><th>UK</th><th>EU</th><th>US</th><th>Bust</th><th>Waist</th><th>Hips</th></tr>
         </thead>
         <tbody>
           {[
-            ['36', '3.5', '4', '5.5', '22.5 cm'],
-            ['37', '4', '4.5', '6', '23.5 cm'],
-            ['38', '5', '5.5', '7', '24 cm'],
-            ['39', '6', '6.5', '8', '24.5 cm'],
-            ['40', '6.5', '7', '8.5', '25 cm'],
-            ['41', '7.5', '8', '9.5', '26 cm'],
-            ['42', '8', '8.5', '10', '26.5 cm'],
-            ['43', '9', '9.5', '11', '27.5 cm'],
-            ['44', '9.5', '10', '11.5', '28 cm'],
-            ['45', '10.5', '11', '12', '29 cm'],
+            ['XS', '6–8', '34–36', '2–4', '80–84 cm', '62–66 cm', '86–90 cm'],
+            ['S', '8–10', '36–38', '4–6', '84–88 cm', '66–70 cm', '90–94 cm'],
+            ['M', '10–12', '38–40', '6–8', '88–94 cm', '70–76 cm', '94–100 cm'],
+            ['L', '12–14', '40–42', '8–10', '94–100 cm', '76–82 cm', '100–106 cm'],
+            ['XL', '14–16', '42–44', '10–12', '100–108 cm', '82–90 cm', '106–114 cm'],
+            ['XXL', '16–18', '44–46', '12–14', '108–116 cm', '90–98 cm', '114–122 cm'],
           ].map((row) => (
             <tr key={row[0]}>{row.map((cell) => <td key={cell}>{cell}</td>)}</tr>
           ))}
         </tbody>
       </table>
+      <p>Accessories such as scarves and clutches are listed as one size. Each product page shows the sizes actually in stock.</p>
     </div>
   );
 }

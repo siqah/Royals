@@ -76,7 +76,7 @@ export async function closeShift(cashierId: number, closingCash: number, notes?:
 }
 
 async function priceLines(items: PosLineInput[], db: Queryable): Promise<PricedPosLine[]> {
-  if (!items.length) throw new HttpError(400, 'Add at least one pair');
+  if (!items.length) throw new HttpError(400, 'Add at least one item');
   if (items.length > 40) throw new HttpError(400, 'Too many lines on this sale');
   const priced: PricedPosLine[] = [];
   for (const item of items) {
@@ -286,7 +286,7 @@ export async function returnSale(
   saleId: number,
   input: { reason: string; refundMethod: 'cash' | 'mpesa' | 'card' | 'bank'; items: { saleItemId: number; quantity: number }[] },
 ) {
-  if (!input.items.length) throw new HttpError(400, 'Choose the pairs to return');
+  if (!input.items.length) throw new HttpError(400, 'Choose the items to return');
   return withTx(async (client) => {
     await requireOpenShift(user.id, client);
     const sale = await client.query(`SELECT * FROM pos_sales WHERE id = $1 FOR UPDATE`, [saleId]);
