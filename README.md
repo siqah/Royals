@@ -65,6 +65,8 @@ docker compose up --build
 
 The site is at <http://localhost:8080>. Postgres is on port 5432 and the API is on port 4000. The API container applies migrations and the seed on startup.
 
+A published Grok Build app uses the same API and storefront in one process, with its own Postgres database. Session secrets are generated and stored in that database. Set `SEED_ADMIN_PASSWORD` before the first start if the admin account does not exist yet. Paystack, M-PESA, and SMTP stay off until those secrets are added.
+
 ## Tests and checks
 
 ```bash

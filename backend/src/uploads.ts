@@ -51,10 +51,10 @@ export async function saveUpload(
   const kind = requested === 'ad' ? 'ad' : detected.kind;
   const safeName = path.basename(file.originalname).replace(/[^a-zA-Z0-9._-]/g, '').slice(0, 80) || `upload.${detected.ext}`;
   const inserted = await pool.query(
-    `INSERT INTO media (kind, original_name, stored_name, mime, size_bytes, uploaded_by)
-     VALUES ($1, $2, $3, $4, $5, $6)
+    `INSERT INTO media (kind, original_name, stored_name, mime, size_bytes, uploaded_by, bytes)
+     VALUES ($1, $2, $3, $4, $5, $6, $7)
      RETURNING id`,
-    [kind, safeName, stored, detected.mime, file.size, userId],
+    [kind, safeName, stored, detected.mime, file.size, userId, file.buffer],
   );
   return {
     id: Number(inserted.rows[0].id),

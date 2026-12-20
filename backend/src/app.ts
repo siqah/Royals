@@ -217,7 +217,10 @@ export function createApp(overrides: Partial<AppConfig> = {}) {
     if (req.method === 'GET' || req.method === 'HEAD' || req.method === 'OPTIONS') return next();
     if (req.path === '/api/payments/paystack/webhook' || req.path === '/api/pos/mpesa/callback') return next();
     const origin = req.get('origin');
-    if (origin && !config.corsOrigins.includes(origin)) return next(new HttpError(403, 'Origin not allowed'));
+    const fetchSite = req.get('sec-fetch-site');
+    if (origin && !config.corsOrigins.includes(origin) && fetchSite !== 'same-origin' && fetchSite !== 'none') {
+      return next(new HttpError(403, 'Origin not allowed'));
+    }
     next();
   });
   app.use(rateLimit({
@@ -644,14 +647,18 @@ export function createApp(overrides: Partial<AppConfig> = {}) {
   app.get('/api/media/:name', asyncHandler(async (req, res) => {
     const name = req.params.name;
     if (!/^[a-zA-Z0-9._-]+$/.test(name)) throw new HttpError(400, 'Invalid file');
-    const row = await pool.query('SELECT mime, stored_name FROM media WHERE stored_name = $1', [name]);
+    const row = await pool.query('SELECT mime, stored_name, bytes FROM media WHERE stored_name = $1', [name]);
     if (!row.rowCount) throw new HttpError(404, 'Not found');
-    const dir = path.resolve(config.uploadDir);
-    const full = path.resolve(dir, row.rows[0].stored_name);
-    if (!full.startsWith(`${dir}${path.sep}`)) throw new HttpError(400, 'Invalid file');
     res.setHeader('X-Content-Type-Options', 'nosniff');
     res.setHeader('Content-Disposition', 'inline');
     res.type(row.rows[0].mime);
+    if (row.rows[0].bytes) {
+      res.send(row.rows[0].bytes);
+      return;
+    }
+    const dir = path.resolve(config.uploadDir);
+    const full = path.resolve(dir, row.rows[0].stored_name);
+    if (!full.startsWith(`${dir}${path.sep}`)) throw new HttpError(400, 'Invalid file');
     res.sendFile(full);
   }));
 
@@ -1127,6 +1134,15 @@ export function createApp(overrides: Partial<AppConfig> = {}) {
     if (!deleted.rowCount) throw new HttpError(404, 'Held sale not found');
     res.json({ ok: true });
   }));
+
+  const frontendDir = path.resolve(process.cwd(), process.env.FRONTEND_DIST || '../frontend/dist');
+  app.use(express.static(frontendDir, { index: false, fallthrough: true }));
+  app.get('*', (req, res, next) => {
+    if (req.path.startsWith('/api')) return next();
+    res.sendFile(path.join(frontendDir, 'index.html'), (error) => {
+      if (error) next();
+    });
+  });
 
   app.use('/api', (_req, _res, next) => next(new HttpError(404, 'Not found')));
 

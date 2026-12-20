@@ -54,13 +54,18 @@ export function getConfig(): AppConfig {
   const nodeEnv = process.env.NODE_ENV || 'development';
   const isProduction = nodeEnv === 'production';
   const mockRequested = process.env.PAYSTACK_MOCK === 'true';
+  const jwtAccessSecret = process.env.JWT_ACCESS_SECRET?.trim() || '';
+  const jwtRefreshSecret = process.env.JWT_REFRESH_SECRET?.trim() || '';
+  if (jwtAccessSecret.length < 32 || jwtRefreshSecret.length < 32) {
+    throw new Error('JWT secrets must be set before the API starts');
+  }
   return {
     nodeEnv,
     isProduction,
     port: Number(process.env.PORT || 4000),
     databaseUrl: required('DATABASE_URL'),
-    jwtAccessSecret: required('JWT_ACCESS_SECRET', 32),
-    jwtRefreshSecret: required('JWT_REFRESH_SECRET', 32),
+    jwtAccessSecret,
+    jwtRefreshSecret,
     accessTtlSec: Number(process.env.ACCESS_TTL_SEC || 60 * 15),
     refreshTtlSec: Number(process.env.REFRESH_TTL_SEC || 60 * 60 * 24 * 7),
     corsOrigins: (process.env.CORS_ORIGINS || 'http://localhost:5173,http://127.0.0.1:5173,http://localhost:8080,http://127.0.0.1:8080')
@@ -79,7 +84,7 @@ export function getConfig(): AppConfig {
     rateLimitWindowMs: Number(process.env.RATE_LIMIT_WINDOW_MS || 15 * 60 * 1000),
     rateLimitMax: Number(process.env.RATE_LIMIT_MAX || 300),
     authRateLimitMax: Number(process.env.AUTH_RATE_LIMIT_MAX || 20),
-    trustProxy: process.env.TRUST_PROXY === 'true',
+    trustProxy: process.env.TRUST_PROXY === 'true' || Boolean(process.env.CURSOR_APP_ID?.trim()),
     smtpHost: process.env.SMTP_HOST?.trim() || '',
     smtpPort: Number(process.env.SMTP_PORT || 587),
     smtpUser: process.env.SMTP_USER?.trim() || '',

@@ -174,23 +174,22 @@ function art(label: string, accent: string) {
 async function main() {
   const password = process.env.SEED_ADMIN_PASSWORD || '';
   const email = (process.env.SEED_ADMIN_EMAIL || 'admin@royals.test').toLowerCase();
-  if (password.length < 8) {
-    throw new Error('Set SEED_ADMIN_PASSWORD to at least 8 characters before seeding');
-  }
   await migrate();
   const uploadDir = path.resolve(process.env.UPLOAD_DIR || 'uploads');
   await fs.mkdir(uploadDir, { recursive: true });
   for (const [name, slug] of categories) {
     await pool.query('INSERT INTO categories (name, slug) VALUES ($1, $2) ON CONFLICT (slug) DO NOTHING', [name, slug]);
   }
-  const rounds = Number(process.env.BCRYPT_ROUNDS || 12);
-  const hash = await bcrypt.hash(password, rounds);
-  await pool.query(
-    `INSERT INTO users (name, email, password_hash, role)
-     VALUES ('Royals Admin', $1, $2, 'admin')
-     ON CONFLICT (email) DO NOTHING`,
-    [email, hash],
-  );
+  if (password.length >= 8) {
+    const rounds = Number(process.env.BCRYPT_ROUNDS || 12);
+    const hash = await bcrypt.hash(password, rounds);
+    await pool.query(
+      `INSERT INTO users (name, email, password_hash, role)
+       VALUES ('Royals Admin', $1, $2, 'admin')
+       ON CONFLICT (email) DO NOTHING`,
+      [email, hash],
+    );
+  }
   let position = 1;
   for (const product of products) {
     const category = await pool.query('SELECT id FROM categories WHERE slug = $1', [product.brand]);
@@ -213,7 +212,21 @@ async function main() {
         product.sold,
       ],
     );
-    if (!inserted.rowCount) continue;
+    if (!inserted.rowCount) {
+      const existing = await pool.query('SELECT id FROM products WHERE slug = $1', [slug]);
+      if (existing.rowCount) {
+        const file = `seed-${slug}.svg`;
+        const image = art(product.name, product.accent);
+        await fs.writeFile(path.join(uploadDir, file), image);
+        await pool.query(
+          `INSERT INTO media (kind, original_name, stored_name, mime, size_bytes, bytes)
+           VALUES ('image', $1, $2, 'image/svg+xml', $3, $4)
+           ON CONFLICT (stored_name) DO UPDATE SET bytes = EXCLUDED.bytes, size_bytes = EXCLUDED.size_bytes`,
+          [`${slug}.svg`, file, Buffer.byteLength(image), Buffer.from(image)],
+        );
+      }
+      continue;
+    }
     const id = Number(inserted.rows[0].id);
     for (const size of product.sizes) {
       await pool.query('INSERT INTO product_sizes (product_id, size) VALUES ($1, $2) ON CONFLICT DO NOTHING', [id, size]);
@@ -236,12 +249,13 @@ async function main() {
       }
     }
     const file = `seed-${slug}.svg`;
-    await fs.writeFile(path.join(uploadDir, file), art(product.name, product.accent));
+    const image = art(product.name, product.accent);
+    await fs.writeFile(path.join(uploadDir, file), image);
     await pool.query(
-      `INSERT INTO media (kind, original_name, stored_name, mime, size_bytes)
-       VALUES ('image', $1, $2, 'image/svg+xml', $3)
-       ON CONFLICT (stored_name) DO NOTHING`,
-      [`${slug}.svg`, file, Buffer.byteLength(art(product.name, product.accent))],
+      `INSERT INTO media (kind, original_name, stored_name, mime, size_bytes, bytes)
+       VALUES ('image', $1, $2, 'image/svg+xml', $3, $4)
+       ON CONFLICT (stored_name) DO UPDATE SET bytes = EXCLUDED.bytes, size_bytes = EXCLUDED.size_bytes`,
+      [`${slug}.svg`, file, Buffer.byteLength(image), Buffer.from(image)],
     );
     await pool.query(
       `INSERT INTO product_images (product_id, path, sort_order, is_primary) VALUES ($1, $2, 0, true)`,
@@ -259,19 +273,23 @@ async function main() {
   const bannerName = 'seed-hero-banner.svg';
   await fs.writeFile(path.join(uploadDir, bannerName), banner);
   await pool.query(
-    `INSERT INTO media (kind, original_name, stored_name, mime, size_bytes)
-     VALUES ('ad', 'New season', $1, 'image/svg+xml', $2)
-     ON CONFLICT (stored_name) DO NOTHING`,
-    [bannerName, Buffer.byteLength(banner)],
+    `INSERT INTO media (kind, original_name, stored_name, mime, size_bytes, bytes)
+     VALUES ('ad', 'New season', $1, 'image/svg+xml', $2, $3)
+     ON CONFLICT (stored_name) DO UPDATE SET bytes = EXCLUDED.bytes, size_bytes = EXCLUDED.size_bytes`,
+    [bannerName, Buffer.byteLength(banner), Buffer.from(banner)],
   );
-  console.log(`Seed complete. Admin email: ${email}`);
+  console.log(password.length >= 8 ? `Seed complete. Admin email: ${email}` : 'Seed complete. Set SEED_ADMIN_PASSWORD to create the admin.');
 }
 
-main()
-  .catch((error: unknown) => {
-    console.error(error instanceof Error ? error.message : 'Seed failed');
-    process.exitCode = 1;
-  })
-  .finally(async () => {
-    await pool.end();
-  });
+export async function seedCatalog() {
+  await main();
+}
+
+if (require.main === module) {
+  main()
+    .then(() => pool.end())
+    .catch((error: unknown) => {
+      console.error(error instanceof Error ? error.message : 'Seed failed');
+      process.exit(1);
+    });
+}

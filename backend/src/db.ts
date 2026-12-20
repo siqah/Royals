@@ -1,7 +1,11 @@
 import { Pool, type PoolClient, type QueryResult, type QueryResultRow } from 'pg';
-import { getConfig } from './config';
 
-export const pool = new Pool({ connectionString: getConfig().databaseUrl });
+const databaseUrl = process.env.DATABASE_URL?.trim();
+if (!databaseUrl) {
+  throw new Error('Environment variable DATABASE_URL is required');
+}
+
+export const pool = new Pool({ connectionString: databaseUrl });
 
 export type Queryable = {
   query: <T extends QueryResultRow = QueryResultRow>(text: string, params?: unknown[]) => Promise<QueryResult<T>>;

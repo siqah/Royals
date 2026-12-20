@@ -1,0 +1,8 @@
+{
+  "name": "royals",
+  "private": true,
+  "scripts": {
+    "build": "npm ci --prefix backend && npm ci --prefix frontend && npm run build --prefix frontend && npm run build --prefix backend",
+    "start": "npm start --prefix backend"
+  }
+}
