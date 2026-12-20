@@ -406,6 +406,15 @@ describe('Royals API', () => {
     expect(created.body.user.role).toBe('admin');
   });
 
+  it('rejects an M-PESA callback that does not carry the callback secret', async () => {
+    await request(app).post('/api/pos/mpesa/callback').send({
+      Body: { stkCallback: { CheckoutRequestID: 'ws_CO_forged', ResultCode: 0, ResultDesc: 'ok' } },
+    }).expect(401);
+    await request(app).post('/api/pos/mpesa/callback?secret=wrong').send({
+      Body: { stkCallback: { CheckoutRequestID: 'ws_CO_forged', ResultCode: 0, ResultDesc: 'ok' } },
+    }).expect(401);
+  });
+
   it('runs a Kenyan till sale with cash, M-PESA, VAT, and a return', async () => {
     const productId = await createProduct(4, 3200);
     await request(app).post('/api/pos/shift/open').send({ openingFloat: 1000 }).expect(401);

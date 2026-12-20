@@ -28,7 +28,7 @@ export async function startStkPush(config: AppConfig, cashierId: number, phoneIn
     return { checkoutRequestId, status: 'success' as const, mpesaCode: code, phone, amount, mock: true };
   }
 
-  if (!config.mpesaConsumerKey || !config.mpesaConsumerSecret || !config.mpesaShortcode || !config.mpesaPasskey || !config.mpesaCallbackUrl) {
+  if (!config.mpesaConsumerKey || !config.mpesaConsumerSecret || !config.mpesaShortcode || !config.mpesaPasskey || !config.mpesaCallbackUrl || !config.mpesaCallbackSecret) {
     throw new HttpError(503, 'M-PESA STK is not configured. Record the M-PESA code from the customer phone.');
   }
 
@@ -105,8 +105,15 @@ export async function stkStatus(checkoutRequestId: string, cashierId: number) {
   };
 }
 
+function callbackSecretMatches(provided: string | undefined, expected: string) {
+  if (!expected || !provided) return false;
+  const left = crypto.createHash('sha256').update(provided).digest();
+  const right = crypto.createHash('sha256').update(expected).digest();
+  return crypto.timingSafeEqual(left, right);
+}
+
 export async function applyStkCallback(config: AppConfig, secret: string | undefined, body: unknown) {
-  if (config.mpesaCallbackSecret && secret !== config.mpesaCallbackSecret) {
+  if (!callbackSecretMatches(secret, config.mpesaCallbackSecret)) {
     throw new HttpError(401, 'Invalid M-PESA callback');
   }
   const callback = (body as { Body?: { stkCallback?: Record<string, unknown> } })?.Body?.stkCallback;
