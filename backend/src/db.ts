@@ -5,7 +5,15 @@ if (!databaseUrl) {
   throw new Error('Environment variable DATABASE_URL is required');
 }
 
-export const pool = new Pool({ connectionString: databaseUrl });
+const wantsSsl = /sslmode=(require|verify-ca|verify-full)/.test(databaseUrl) || process.env.PGSSLMODE === 'require';
+const connectionString = wantsSsl
+  ? databaseUrl.replace(/([?&])sslmode=[^&]*/g, '$1').replace(/[?&]$/, '')
+  : databaseUrl;
+
+export const pool = new Pool({
+  connectionString,
+  ssl: wantsSsl ? { rejectUnauthorized: false } : undefined,
+});
 
 export type Queryable = {
   query: <T extends QueryResultRow = QueryResultRow>(text: string, params?: unknown[]) => Promise<QueryResult<T>>;
