@@ -1,8 +1,8 @@
 {
-  "name": "Royals",
-  "short_name": "Royals",
-  "icons": [{ "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml" }],
-  "theme_color": "#080f1a",
-  "background_color": "#080f1a",
+  "name": "Grenel Boutique",
+  "short_name": "Grenel",
+  "icons": [{ "src": "/grenel-boutique-logo.jpg", "sizes": "720x480", "type": "image/jpeg" }],
+  "theme_color": "#000000",
+  "background_color": "#000000",
   "display": "standalone"
 }

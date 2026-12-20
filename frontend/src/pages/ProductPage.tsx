@@ -53,11 +53,11 @@ export function ProductPage() {
         <div className="gallery">
           {product.images.length ? product.images.map((image) => (
             <img key={image.path} src={asset(image.path)} alt={product.name} />
-          )) : <div className="art tall">{product.category?.name || 'Royals'}</div>}
+          )) : <div className="art tall">{product.category?.name || 'Grenel Boutique'}</div>}
           {product.videoPath && <video controls src={asset(product.videoPath)} />}
         </div>
         <div>
-          <p className="eyebrow">{product.category ? <Link to={`/?brand=${product.category.slug}`}>{product.category.name}</Link> : 'Royals'}</p>
+          <p className="eyebrow">{product.category ? <Link to={`/?brand=${product.category.slug}`}>{product.category.name}</Link> : 'Grenel Boutique'}</p>
           <h1>{product.name}</h1>
           <p className="price">{ksh(product.priceKsh)}</p>
           <p className="muted">{stars(product.rating)} · {product.soldCount} sold</p>

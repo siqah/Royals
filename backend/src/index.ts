@@ -7,7 +7,7 @@ async function main() {
   const app = await boot();
   const config = getConfig();
   const server = app.listen(config.port, () => {
-    console.log(`Royals API listening on port ${config.port}`);
+    console.log(`Grenel Boutique API listening on port ${config.port}`);
   });
 
   async function shutdown() {

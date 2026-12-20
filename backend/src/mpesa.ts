@@ -60,8 +60,8 @@ export async function startStkPush(config: AppConfig, cashierId: number, phoneIn
       PartyB: config.mpesaShortcode,
       PhoneNumber: phone,
       CallBackURL: callback,
-      AccountReference: 'ROYALS',
-      TransactionDesc: 'Royals till sale',
+      AccountReference: 'GRENEL',
+      TransactionDesc: 'Grenel Boutique till sale',
     }),
   });
   const stkBody = (await stkResponse.json().catch(() => null)) as {

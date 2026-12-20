@@ -8,7 +8,7 @@ export function ProductCard({ product, onQuickView }: { product: Product; onQuic
   return (
     <article className="card">
       <Link to={`/product/${product.slug}`} className="card-media">
-        {product.image ? <img src={asset(product.image)} alt="" /> : <span className="art">{product.category?.name || 'Royals'}</span>}
+        {product.image ? <img src={asset(product.image)} alt="" /> : <span className="art">{product.category?.name || 'Grenel Boutique'}</span>}
         {soldOut && <span className="flag">Sold out</span>}
         {product.stockStatus === 'low_stock' && <span className="flag">Low stock</span>}
       </Link>

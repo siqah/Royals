@@ -282,8 +282,8 @@ export function PosPage() {
     <div className="pos">
       <header className="pos-bar">
         <div>
-          <p className="eyebrow">Royals till</p>
-          <h1>Point of sale</h1>
+          <p className="eyebrow">Grenel Boutique till</p>
+          <h1>Grenel Boutique</h1>
         </div>
         <p>{user.name} · {user.role}</p>
         <div className="pos-bar-actions">

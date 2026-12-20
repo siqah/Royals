@@ -15,7 +15,7 @@ export async function sendMail(config: AppConfig, to: string, subject: string, t
     auth: config.smtpUser ? { user: config.smtpUser, pass: config.smtpPass } : undefined,
   });
   await transport.sendMail({
-    from: config.smtpFrom || 'Royals <info@royals.co.ke>',
+    from: config.smtpFrom || 'Grenel Boutique <info@royals.co.ke>',
     to,
     subject,
     text,

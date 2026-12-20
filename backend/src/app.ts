@@ -291,7 +291,7 @@ export function createApp(overrides: Partial<AppConfig> = {}) {
         [user.rows[0].id, hash],
       );
       const link = `${config.appUrl}/reset?token=${token}`;
-      await sendMail(config, user.rows[0].email, 'Reset your Royals password', `Use this link within one hour to choose a new password:\n${link}`);
+      await sendMail(config, user.rows[0].email, 'Reset your Grenel Boutique password', `Use this link within one hour to choose a new password:\n${link}`);
     }
     res.json(config.nodeEnv === 'test' && token ? { ok: true, resetToken: token } : { ok: true });
   }));
@@ -523,7 +523,7 @@ export function createApp(overrides: Partial<AppConfig> = {}) {
     const body = parseBody<{ items: LineInput[]; shippingZoneId: string; customer: CustomerInput }>(checkoutSchema, req.body);
     const user = await actor(req, config);
     const order = await placeCodOrder(body.items, body.shippingZoneId, body.customer, user?.id ?? null);
-    await sendMail(config, body.customer.email, `Royals order ${order.id}`, `We received your pay-on-delivery order ${order.id}. Total KSh ${order.total.toFixed(2)}. We will deliver to ${body.customer.address}.`);
+    await sendMail(config, body.customer.email, `Grenel Boutique order ${order.id}`, `We received your pay-on-delivery order ${order.id}. Total KSh ${order.total.toFixed(2)}. We will deliver to ${body.customer.address}.`);
     await logActivity(user?.id ?? null, user?.role ?? null, 'order', `Pay on delivery order ${order.id}`, { orderId: order.id }, clientIp(req));
     res.status(201).json({ order });
   }));
@@ -541,7 +541,7 @@ export function createApp(overrides: Partial<AppConfig> = {}) {
     if (!order.alreadyFulfilled) {
       const receipt = await pool.query('SELECT customer_email, total FROM orders WHERE id = $1', [order.id]);
       if (receipt.rowCount) {
-        await sendMail(config, receipt.rows[0].customer_email, `Royals order ${order.id} is paid`, `Payment for order ${order.id} was confirmed. Total KSh ${Number(receipt.rows[0].total).toFixed(2)}.`);
+        await sendMail(config, receipt.rows[0].customer_email, `Grenel Boutique order ${order.id} is paid`, `Payment for order ${order.id} was confirmed. Total KSh ${Number(receipt.rows[0].total).toFixed(2)}.`);
       }
     }
     await logActivity(null, null, 'payment', `Paystack payment ${body.reference}`, { orderId: order.id }, clientIp(req));
@@ -562,7 +562,7 @@ export function createApp(overrides: Partial<AppConfig> = {}) {
     if (!order.alreadyFulfilled) {
       const receipt = await pool.query('SELECT customer_email, total FROM orders WHERE id = $1', [order.id]);
       if (receipt.rowCount) {
-        await sendMail(config, receipt.rows[0].customer_email, `Royals order ${order.id} is paid`, `Payment for order ${order.id} was confirmed. Total KSh ${Number(receipt.rows[0].total).toFixed(2)}.`);
+        await sendMail(config, receipt.rows[0].customer_email, `Grenel Boutique order ${order.id} is paid`, `Payment for order ${order.id} was confirmed. Total KSh ${Number(receipt.rows[0].total).toFixed(2)}.`);
       }
     }
     res.json({ received: true, orderId: order.id });
@@ -836,7 +836,7 @@ export function createApp(overrides: Partial<AppConfig> = {}) {
       );
       return row.rows[0];
     });
-    await sendMail(config, String(updated.customer_email), `Royals order ${id} is ${body.status}`, `Your order ${id} is now ${body.status}.`);
+    await sendMail(config, String(updated.customer_email), `Grenel Boutique order ${id} is ${body.status}`, `Your order ${id} is now ${body.status}.`);
     await logActivity(req.user!.id, 'admin', 'order', `Order ${id} marked ${body.status}`, { orderId: id }, clientIp(req));
     res.json({ order: orderMapper({ ...updated, items: [] }) });
   }));

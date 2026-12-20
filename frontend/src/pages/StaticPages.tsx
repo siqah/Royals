@@ -8,13 +8,13 @@ export function AboutPage() {
   return (
     <div className="wrap prose">
       <p className="eyebrow">Our story</p>
-      <h1>From a Nairobi boutique to Royals.</h1>
-      <p>Founded in 2015, BrandX started as a small boutique in Nairobi with a simple mission: to bring high-quality, stylish footwear to the Kenyan market. Founder Jane Muthoni saw a gap for premium footwear that combined international trends with local sensibilities.</p>
-      <p>What began as a single shop is now a multi-channel store. Royals is that storefront online, serving customers across East Africa.</p>
+      <h1>Grenel Boutique</h1>
+      <p>For The Elegant Woman. Visit us at Digital Shopping Mall, Moi Avenue - Shop G32, Nairobi.</p>
+      <p>Call or WhatsApp +254 724 797975 or +254 769 079067.</p>
       <div className="cards-3">
         <article><h2>Mission</h2><p>Curate footwear and accessories and make the shopping experience feel personal.</p></article>
         <article><h2>Vision</h2><p>Be East Africa’s most trusted name for premium sneakers, known for quality and service.</p></article>
-        <article><h2>Promise</h2><p>Every pair on Royals is listed with its real price in KSh, real sizes, and real stock.</p></article>
+        <article><h2>Promise</h2><p>Every pair at Grenel Boutique is listed with its real price in KSh, real sizes, and real stock.</p></article>
       </div>
     </div>
   );
@@ -32,7 +32,7 @@ export function ServicesPage() {
   return (
     <div className="wrap">
       <h1>Services</h1>
-      <p>We go beyond the listing. Delivery, payment, and aftercare are part of the Royals order.</p>
+      <p>We go beyond the listing. Delivery, payment, and aftercare are part of the Grenel Boutique order.</p>
       <div className="cards-3">{services.map(([title, copy]) => <article key={title}><h2>{title}</h2><p>{copy}</p></article>)}</div>
     </div>
   );
@@ -58,7 +58,8 @@ export function ContactPage() {
   return (
     <div className="wrap narrow">
       <h1>Contact</h1>
-      <p><a href="tel:+254795786918">+254 795 786 918</a> · <a href="mailto:info@royals.co.ke">info@royals.co.ke</a></p>
+      <p>Digital Shopping Mall, Moi Avenue - Shop G32, Nairobi</p>
+      <p><a href="tel:+254724797975">+254 724 797975</a> · <a href="tel:+254769079067">+254 769 079067</a></p>
       {sent ? <p role="status">Message received. The shop will reply by email.</p> : (
         <form className="stack" onSubmit={onSubmit}>
           {error && <p className="error" role="alert">{error}</p>}
@@ -105,7 +106,7 @@ export function ReturnsPage() {
   return (
     <div className="wrap prose">
       <h1>Returns</h1>
-      <p>Unworn pairs can be discussed for return within 7 days of delivery. Write to info@royals.co.ke or WhatsApp +254 795 786 918 with your order number.</p>
+      <p>Unworn pairs can be discussed for return within 7 days of delivery. Call or WhatsApp +254 724 797975 or +254 769 079067 with your order number.</p>
     </div>
   );
 }
@@ -114,7 +115,7 @@ export function PrivacyPage() {
   return (
     <div className="wrap prose">
       <h1>Privacy</h1>
-      <p>Royals stores your name, email, phone, and delivery address so the shop can fulfil an order. Passwords are hashed. Sign-in uses HttpOnly cookies. Card and M-PESA details are handled by Paystack and are not stored here.</p>
+      <p>Grenel Boutique stores your name, email, phone, and delivery address so the shop can fulfil an order. Passwords are hashed. Sign-in uses HttpOnly cookies. Card and M-PESA details are handled by Paystack and are not stored here.</p>
     </div>
   );
 }
@@ -123,7 +124,7 @@ export function SizeChartPage() {
   return (
     <div className="wrap prose">
       <h1>Size chart</h1>
-      <p>Royals lists EU sizes. If you are between sizes, choose the larger size.</p>
+      <p>Grenel Boutique lists EU sizes. If you are between sizes, choose the larger size.</p>
       <table>
         <thead>
           <tr><th>EU</th><th>UK</th><th>US men</th><th>US women</th><th>Foot length</th></tr>

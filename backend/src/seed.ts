@@ -185,11 +185,15 @@ async function main() {
     const hash = await bcrypt.hash(password, rounds);
     await pool.query(
       `INSERT INTO users (name, email, password_hash, role)
-       VALUES ('Royals Admin', $1, $2, 'admin')
+       VALUES ('Grenel Boutique Admin', $1, $2, 'admin')
        ON CONFLICT (email) DO NOTHING`,
-      [email, hash],
+    [email, hash],
     );
   }
+  await pool.query(
+    `UPDATE users SET name = 'Grenel Boutique Admin' WHERE email = $1 AND name = 'Royals Admin'`,
+    [email],
+  );
   let position = 1;
   for (const product of products) {
     const category = await pool.query('SELECT id FROM categories WHERE slug = $1', [product.brand]);
@@ -269,7 +273,7 @@ async function main() {
       position += 1;
     }
   }
-  const banner = art('Royals — new season', '#00d2ff');
+  const banner = art('Grenel Boutique', '#c6a15b');
   const bannerName = 'seed-hero-banner.svg';
   await fs.writeFile(path.join(uploadDir, bannerName), banner);
   await pool.query(

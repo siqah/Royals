@@ -62,14 +62,17 @@ button, input, textarea, select { font: inherit; color: inherit; }
   border-bottom: 1px solid var(--line);
 }
 .header-inner, .wrap { width: min(1200px, calc(100% - 2.5rem)); margin-inline: auto; }
-.header-inner { display: flex; align-items: center; gap: 1.2rem; min-height: 84px; }
+.header-inner { display: flex; align-items: center; gap: 0.8rem; min-height: 84px; }
 .logo {
   color: var(--text); font-size: 1.35rem; letter-spacing: 0.18em; text-decoration: none; text-transform: uppercase;
 }
+.logo { display: flex; align-items: center; gap: 0.55rem; flex: 0 0 auto; }
+.logo img { height: 52px; width: auto; background: #000; }
+.logo span { font-family: var(--serif); font-size: 0.95rem; letter-spacing: 0.06em; white-space: nowrap; }
 .nav-links { display: flex; align-items: center; flex-wrap: wrap; gap: 0.55rem 0.85rem; }
 .nav-links a { font-size: 0.92rem; letter-spacing: 0.04em; text-decoration: none; }
 .nav-links a:hover, .nav-links a.active { text-decoration: underline; text-underline-offset: 4px; }
-.search { position: relative; flex: 1; max-width: 280px; margin-left: auto; }
+.search { position: relative; flex: 1 1 180px; min-width: 160px; max-width: 240px; margin-left: auto; }
 .search input, .stack input, .stack textarea, .stack select, .qty input, .lines input {
   width: 100%; background: var(--bg); border: 1px solid var(--line); border-radius: 0; padding: 0.7rem 0.8rem;
 }

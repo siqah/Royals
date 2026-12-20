@@ -52,7 +52,10 @@ export function Layout({ children }: { children: ReactNode }) {
           <button type="button" className="icon-btn ham" aria-expanded={open} aria-label="Open menu" onClick={() => setOpen((value) => !value)}>
             <span /><span /><span />
           </button>
-          <Link to="/" className="logo" aria-label="Royals home">ROYALS</Link>
+          <Link to="/" className="logo" aria-label="Grenel Boutique home">
+            <img src="/grenel-boutique-logo.jpg" alt="" />
+            <span>Grenel Boutique</span>
+          </Link>
           <nav className="nav-links" aria-label="Shop">
             <Link to="/">Home</Link>
             <Link to="/?section=new">New arrivals</Link>
@@ -67,7 +70,7 @@ export function Layout({ children }: { children: ReactNode }) {
             <Link to="/contact">Contact</Link>
           </nav>
           <form className="search" role="search" onSubmit={onSearch}>
-            <label className="sr" htmlFor="search">Search sneakers</label>
+            <label className="sr" htmlFor="search">Search the shop</label>
             <input id="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search Nike, Jordan, Samba…" autoComplete="off" />
             {suggestions.length > 0 && (
               <ul className="suggestions">
@@ -140,18 +143,17 @@ export function Layout({ children }: { children: ReactNode }) {
             <NavLink to="/contact">Contact</NavLink>
           </div>
           <div>
-            <h2>We are all about sneakers</h2>
-            <p className="about">Royals is the BrandX sneaker shop in Kenya. Latest styles from Nike, Jordan, Adidas, New Balance and more, priced in KSh and delivered across Nairobi.</p>
+            <h2>Grenel Boutique</h2>
+            <p className="about">For The Elegant Woman. Digital Shopping Mall, Moi Avenue - Shop G32, Nairobi. Latest styles from Nike, Jordan, Adidas, New Balance and more, priced in KSh and delivered across Nairobi.</p>
             <p className="social">
-              <a href="https://www.instagram.com/top_brand_x">Instagram</a>
-              <a href="https://facebook.com/brandxkenya">Facebook</a>
-              <a href="tel:+254795786918">+254 795 786 918</a>
+              <a href="tel:+254724797975">+254 724 797975</a>
+              <a href="tel:+254769079067">+254 769 079067</a>
             </p>
           </div>
         </div>
-        <p className="legal">© 2024–2026 Royals Online Store. The BrandX sneaker shop.</p>
+        <p className="legal">© 2024–2026 Grenel Boutique. For The Elegant Woman.</p>
       </footer>
-      <a className="wa" href="https://wa.me/254795786918" aria-label="Chat on WhatsApp">WA</a>
+      <a className="wa" href="https://wa.me/254724797975" aria-label="Chat on WhatsApp">WA</a>
     </div>
   );
 }
