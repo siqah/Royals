@@ -207,7 +207,12 @@ async function main() {
   for (const [name, slug] of categories) {
     await pool.query(
       `INSERT INTO categories (name, slug) VALUES ($1, $2)
-       ON CONFLICT (slug) DO UPDATE SET name = EXCLUDED.name`,
+       ON CONFLICT DO NOTHING`,
+      [name, slug],
+    );
+    await pool.query(
+      `UPDATE categories SET name = $1 WHERE slug = $2 AND name <> $1
+         AND NOT EXISTS (SELECT 1 FROM categories WHERE name = $1 AND slug <> $2)`,
       [name, slug],
     );
   }
@@ -290,7 +295,14 @@ async function main() {
 }
 
 export async function seedCatalog() {
-  await main();
+  const client = await pool.connect();
+  try {
+    await client.query('SELECT pg_advisory_lock($1)', [872341]);
+    await main();
+  } finally {
+    await client.query('SELECT pg_advisory_unlock($1)', [872341]).catch(() => undefined);
+    client.release();
+  }
 }
 
 if (require.main === module) {
