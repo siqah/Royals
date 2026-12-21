@@ -51,7 +51,7 @@ import {
   shiftReport,
   voidSale,
 } from './pos';
-import { changeVariantStock, rebuildStock, variantUnits } from './stock';
+import { changeVariantStock, rebuildStock, setVariantStock, syncProductOptions, variantUnits, type VariantInput } from './stock';
 import { saveUpload } from './uploads';
 import { asyncHandler, clientIp, money, parseBody, slugify, stockStatus } from './util';
 
@@ -84,6 +84,11 @@ const productSchema = z.object({
   colors: z.array(z.string().trim().min(1).max(80)).max(40),
   featured: z.boolean().optional(),
   rating: z.number().min(0).max(5).nullable().optional(),
+  variants: z.array(z.object({
+    size: z.string().trim().max(20),
+    color: z.string().trim().max(80),
+    units: z.number().int().min(0).max(1_000_000),
+  })).max(200).optional(),
 });
 const genders = new Set(['all', 'men', 'women', 'children', 'unisex', 'casual', 'formal', 'sports']);
 
@@ -194,6 +199,42 @@ function orderMapper(row: Record<string, unknown>) {
   };
 }
 
+function listParams(req: Request) {
+  const page = Math.max(1, Number.parseInt(String(req.query.page ?? '1'), 10) || 1);
+  const limit = Math.min(100, Math.max(1, Number.parseInt(String(req.query.limit ?? '50'), 10) || 50));
+  return { page, limit, offset: (page - 1) * limit };
+}
+
+function searchText(value: unknown) {
+  return typeof value === 'string' ? value.trim().replace(/[%_\\]/g, '').slice(0, 120) : '';
+}
+
+function mediaMapper(row: Record<string, unknown>) {
+  const name = String(row.stored_name);
+  return {
+    id: Number(row.id),
+    kind: row.kind,
+    originalName: row.original_name,
+    path: `/api/media/${name}`,
+    isActive: Boolean(row.is_active),
+    createdAt: new Date(row.created_at as string).toISOString(),
+  };
+}
+
+async function shopSettings(config: AppConfig) {
+  const row = await pool.query<{
+    shop_name: string; shop_address: string; shop_phone: string; shop_kra_pin: string; vat_registered: boolean;
+  }>('SELECT shop_name, shop_address, shop_phone, shop_kra_pin, vat_registered FROM shop_settings WHERE id = 1');
+  const saved = row.rows[0];
+  return {
+    shopName: saved?.shop_name ?? config.shopName,
+    shopAddress: saved?.shop_address ?? config.shopAddress,
+    shopPhone: saved?.shop_phone ?? config.shopPhone,
+    shopKraPin: saved?.shop_kra_pin ?? config.shopKraPin,
+    vatRegistered: saved?.vat_registered ?? config.vatRegistered,
+  };
+}
+
 export function createApp(overrides: Partial<AppConfig> = {}) {
   const config = { ...getConfig(), ...overrides };
   const app = express();
@@ -256,6 +297,10 @@ export function createApp(overrides: Partial<AppConfig> = {}) {
       shippingZones: SHIPPING_ZONES,
     });
   });
+
+  app.get('/api/settings', asyncHandler(async (_req, res) => {
+    res.json(await shopSettings(config));
+  }));
 
   app.post('/api/auth/register', authLimiter, asyncHandler(async (req, res) => {
     const body = parseBody<{ name: string; email: string; password: string; phone?: string }>(
@@ -416,7 +461,7 @@ export function createApp(overrides: Partial<AppConfig> = {}) {
       listCategories(),
     ]);
     const ads = await pool.query(
-      `SELECT id, original_name, stored_name FROM media WHERE kind = 'ad' ORDER BY created_at DESC LIMIT 6`,
+      `SELECT id, original_name, stored_name FROM media WHERE kind = 'ad' AND is_active ORDER BY created_at DESC LIMIT 6`,
     );
     res.json({
       featured: featured.products,
@@ -433,7 +478,7 @@ export function createApp(overrides: Partial<AppConfig> = {}) {
 
   app.get('/api/ads', asyncHandler(async (_req, res) => {
     const ads = await pool.query(
-      `SELECT id, original_name, stored_name FROM media WHERE kind = 'ad' ORDER BY created_at DESC LIMIT 8`,
+      `SELECT id, original_name, stored_name FROM media WHERE kind = 'ad' AND is_active ORDER BY created_at DESC LIMIT 8`,
     );
     res.json({
       ads: ads.rows.map((ad) => ({ id: Number(ad.id), name: ad.original_name, path: `/api/media/${ad.stored_name}` })),
@@ -682,13 +727,15 @@ export function createApp(overrides: Partial<AppConfig> = {}) {
     });
   }));
 
-  app.get('/api/admin/activity', auth(config, true), asyncHandler(async (_req, res) => {
+  app.get('/api/admin/activity', auth(config, true), asyncHandler(async (req, res) => {
+    const { page, limit } = listParams(req);
+    const count = await pool.query<{ count: string }>('SELECT COUNT(*)::text AS count FROM activity_logs');
     const rows = await pool.query(
       `SELECT a.id, a.action, a.description, a.role, a.created_at, u.email
        FROM activity_logs a
        LEFT JOIN users u ON u.id = a.user_id
-       ORDER BY a.created_at DESC
-       LIMIT 100`,
+       ORDER BY a.created_at DESC LIMIT $1 OFFSET $2`,
+      [limit, (page - 1) * limit],
     );
     res.json({
       activity: rows.rows.map((row) => ({
@@ -699,11 +746,13 @@ export function createApp(overrides: Partial<AppConfig> = {}) {
         email: row.email,
         createdAt: new Date(row.created_at).toISOString(),
       })),
+      total: Number(count.rows[0]?.count || 0),
     });
   }));
 
-  app.get('/api/admin/products', auth(config, true), asyncHandler(async (_req, res) => {
-    const result = await listProducts({ page: 1, limit: 48, sort: 'newest' });
+  app.get('/api/admin/products', auth(config, true), asyncHandler(async (req, res) => {
+    const { page, limit } = listParams(req);
+    const result = await listProducts({ page, limit, sort: 'newest', search: searchText(req.query.search) || undefined });
     res.json(result);
   }));
 
@@ -721,8 +770,11 @@ export function createApp(overrides: Partial<AppConfig> = {}) {
       [body.name, slug, body.description, body.priceKsh, body.unitsAvailable, category.rows[0].id, body.genderCategory, status, body.rating ?? null],
     );
     const id = Number(inserted.rows[0].id);
-    await writeOptions(id, body.sizes, body.colors);
-    await rebuildStock(pool, id, body.sizes, body.colors, body.unitsAvailable);
+    if (body.variants?.length) await setVariantStock(pool, id, body.variants as VariantInput[]);
+    else {
+      await writeOptions(id, body.sizes, body.colors);
+      await rebuildStock(pool, id, body.sizes, body.colors, body.unitsAvailable);
+    }
     await setFeatured(id, body.featured);
     await logActivity(req.user!.id, 'admin', 'product', `Added ${body.name}`, { productId: id }, clientIp(req));
     res.status(201).json({ product: await getProduct(String(id)) });
@@ -743,8 +795,7 @@ export function createApp(overrides: Partial<AppConfig> = {}) {
        WHERE id = $9`,
       [body.name, body.description, body.priceKsh, body.unitsAvailable, category.rows[0].id, body.genderCategory, stockStatus(body.unitsAvailable), body.rating ?? null, id],
     );
-    await writeOptions(id, body.sizes, body.colors);
-    await rebuildStock(pool, id, body.sizes, body.colors, body.unitsAvailable);
+    await syncProductOptions(pool, id, body.sizes, body.colors, body.variants as VariantInput[] | undefined, body.unitsAvailable);
     await setFeatured(id, body.featured);
     await logActivity(req.user!.id, 'admin', 'product', `Updated ${body.name}`, { productId: id }, clientIp(req));
     res.json({ product: await getProduct(String(id)) });
@@ -755,6 +806,97 @@ export function createApp(overrides: Partial<AppConfig> = {}) {
     const deleted = await pool.query('DELETE FROM products WHERE id = $1 RETURNING name', [id]);
     if (!deleted.rowCount) throw new HttpError(404, 'Product not found');
     await logActivity(req.user!.id, 'admin', 'product', `Deleted ${deleted.rows[0].name}`, { productId: id }, clientIp(req));
+    res.json({ ok: true });
+  }));
+
+  app.patch('/api/admin/products/:id/stock', auth(config, true), asyncHandler(async (req, res) => {
+    const id = Number(req.params.id);
+    const body = parseBody<{ variants: VariantInput[] }>(
+      z.object({
+        variants: z.array(z.object({
+          size: z.string().trim().max(20),
+          color: z.string().trim().max(80),
+          units: z.number().int().min(0).max(1_000_000),
+        })).min(1).max(200),
+      }),
+      req.body,
+    );
+    const product = await pool.query('SELECT id FROM products WHERE id = $1', [id]);
+    if (!product.rowCount) throw new HttpError(404, 'Product not found');
+    await setVariantStock(pool, id, body.variants);
+    await logActivity(req.user!.id, 'admin', 'product', `Updated stock for product ${id}`, { productId: id }, clientIp(req));
+    const updated = await getProduct(String(id));
+    res.json({ product: updated });
+  }));
+
+  app.get('/api/admin/products/:id/media', auth(config, true), asyncHandler(async (req, res) => {
+    const id = Number(req.params.id);
+    const product = await pool.query('SELECT id, video_path FROM products WHERE id = $1', [id]);
+    if (!product.rowCount) throw new HttpError(404, 'Product not found');
+    const images = await pool.query(
+      'SELECT id, path, sort_order, is_primary FROM product_images WHERE product_id = $1 ORDER BY sort_order, id',
+      [id],
+    );
+    res.json({
+      images: images.rows.map((row) => ({
+        id: Number(row.id),
+        path: row.path,
+        sortOrder: Number(row.sort_order),
+        isPrimary: Boolean(row.is_primary),
+      })),
+      video: product.rows[0].video_path ? { path: product.rows[0].video_path } : null,
+    });
+  }));
+
+  app.patch('/api/admin/products/:id/images/:imageId', auth(config, true), asyncHandler(async (req, res) => {
+    const id = Number(req.params.id);
+    const imageId = Number(req.params.imageId);
+    const body = parseBody<{ isPrimary?: boolean; sortOrder?: number }>(
+      z.object({
+        isPrimary: z.boolean().optional(),
+        sortOrder: z.number().int().min(0).max(9999).optional(),
+      }),
+      req.body,
+    );
+    const image = await pool.query('SELECT id FROM product_images WHERE id = $1 AND product_id = $2', [imageId, id]);
+    if (!image.rowCount) throw new HttpError(404, 'Image not found');
+    await withTx(async (client) => {
+      if (body.isPrimary === true) {
+        await client.query('UPDATE product_images SET is_primary = false WHERE product_id = $1', [id]);
+      }
+      const changes: string[] = [];
+      const params: unknown[] = [];
+      if (body.isPrimary !== undefined) {
+        params.push(body.isPrimary);
+        changes.push(`is_primary = $${params.length}`);
+      }
+      if (body.sortOrder !== undefined) {
+        params.push(body.sortOrder);
+        changes.push(`sort_order = $${params.length}`);
+      }
+      if (!changes.length) return;
+      params.push(imageId, id);
+      await client.query(
+        `UPDATE product_images SET ${changes.join(', ')} WHERE id = $${params.length - 1} AND product_id = $${params.length}`,
+        params,
+      );
+    });
+    res.json({ ok: true });
+  }));
+
+  app.delete('/api/admin/products/:id/images/:imageId', auth(config, true), asyncHandler(async (req, res) => {
+    const id = Number(req.params.id);
+    const imageId = Number(req.params.imageId);
+    const image = await pool.query('SELECT id, path FROM product_images WHERE id = $1 AND product_id = $2', [imageId, id]);
+    if (!image.rowCount) throw new HttpError(404, 'Image not found');
+    const pathValue = String(image.rows[0].path);
+    await withTx(async (client) => {
+      await client.query('DELETE FROM product_images WHERE id = $1', [imageId]);
+      if (pathValue.startsWith('/api/media/')) {
+        await client.query('DELETE FROM media WHERE stored_name = $1', [pathValue.slice('/api/media/'.length)]);
+      }
+    });
+    await logActivity(req.user!.id, 'admin', 'product', `Removed image from product ${id}`, { productId: id }, clientIp(req));
     res.json({ ok: true });
   }));
 
@@ -790,16 +932,124 @@ export function createApp(overrides: Partial<AppConfig> = {}) {
     res.status(201).json(saved);
   }));
 
-  app.get('/api/admin/orders', auth(config, true), asyncHandler(async (_req, res) => {
+  app.get('/api/admin/media', auth(config, true), asyncHandler(async (req, res) => {
+    const { page, limit } = listParams(req);
+    const search = searchText(req.query.search);
+    const params: unknown[] = [search ? `%${search}%` : '%'];
+    const count = await pool.query<{ count: string }>(
+      'SELECT COUNT(*)::text AS count FROM media WHERE original_name ILIKE $1',
+      params,
+    );
+    params.push(limit, (page - 1) * limit);
+    const rows = await pool.query(
+      `SELECT id, kind, original_name, stored_name, is_active, created_at FROM media
+       WHERE original_name ILIKE $1 ORDER BY created_at DESC LIMIT $2 OFFSET $3`,
+      params,
+    );
+    res.json({ media: rows.rows.map(mediaMapper), total: Number(count.rows[0]?.count || 0) });
+  }));
+
+  app.patch('/api/admin/media/:id', auth(config, true), asyncHandler(async (req, res) => {
+    const id = Number(req.params.id);
+    const body = parseBody<{ isActive: boolean }>(
+      z.object({ isActive: z.boolean() }),
+      req.body,
+    );
+    const updated = await pool.query(
+      'UPDATE media SET is_active = $1 WHERE id = $2 RETURNING id, kind, original_name, stored_name, is_active, created_at',
+      [body.isActive, id],
+    );
+    if (!updated.rowCount) throw new HttpError(404, 'Media not found');
+    await logActivity(req.user!.id, 'admin', 'media', `${body.isActive ? 'Activated' : 'Hidden'} media ${id}`, { mediaId: id }, clientIp(req));
+    res.json({ media: mediaMapper(updated.rows[0]) });
+  }));
+
+  app.delete('/api/admin/media/:id', auth(config, true), asyncHandler(async (req, res) => {
+    const id = Number(req.params.id);
+    const found = await pool.query('SELECT stored_name FROM media WHERE id = $1', [id]);
+    if (!found.rowCount) throw new HttpError(404, 'Media not found');
+    const storedName = String(found.rows[0].stored_name);
+    if (!/^[a-zA-Z0-9._-]+$/.test(storedName)) throw new HttpError(400, 'Invalid file');
+    const pathValue = `/api/media/${storedName}`;
+    await withTx(async (client) => {
+      await client.query('DELETE FROM product_images WHERE path = $1', [pathValue]);
+      await client.query('UPDATE products SET video_path = NULL WHERE video_path = $1', [pathValue]);
+      await client.query('DELETE FROM media WHERE id = $1', [id]);
+    });
+    const full = path.resolve(config.uploadDir, storedName);
+    if (full.startsWith(`${path.resolve(config.uploadDir)}${path.sep}`)) {
+      await fs.promises.unlink(full).catch(() => undefined);
+    }
+    await logActivity(req.user!.id, 'admin', 'media', `Deleted media ${id}`, { mediaId: id }, clientIp(req));
+    res.json({ ok: true });
+  }));
+
+  app.get('/api/admin/orders', auth(config, true), asyncHandler(async (req, res) => {
+    const { page, limit } = listParams(req);
+    const search = searchText(req.query.search);
+    const status = typeof req.query.status === 'string' && /^(pending|paid|processing|shipped|delivered|cancelled)$/.test(req.query.status)
+      ? req.query.status
+      : '';
+    const where: string[] = [];
+    const params: unknown[] = [];
+    if (search) {
+      params.push(`%${search}%`);
+      where.push(`(o.customer_name ILIKE $${params.length} OR o.customer_email ILIKE $${params.length} OR o.id::text LIKE $${params.length})`);
+    }
+    if (status) {
+      params.push(status);
+      where.push(`o.status = $${params.length}`);
+    }
+    const whereSql = where.length ? `WHERE ${where.join(' AND ')}` : '';
+    const count = await pool.query<{ count: string }>(`SELECT COUNT(*)::text AS count FROM orders o ${whereSql}`, params);
+    const listParamsValues = [...params, limit, (page - 1) * limit];
     const rows = await pool.query(
       `SELECT o.*, COALESCE((
          SELECT json_agg(json_build_object(
-           'productName', i.product_name, 'quantity', i.quantity, 'unitPrice', i.unit_price, 'size', i.size, 'color', i.color
+           'productName', i.product_name, 'quantity', i.quantity, 'unitPrice', i.unit_price, 'size', i.size, 'color', i.color, 'image', i.image
          ) ORDER BY i.id) FROM order_items i WHERE i.order_id = o.id
        ), '[]'::json) AS items
-       FROM orders o ORDER BY o.created_at DESC LIMIT 100`,
+       FROM orders o ${whereSql} ORDER BY o.created_at DESC LIMIT $${listParamsValues.length - 1} OFFSET $${listParamsValues.length}`,
+      listParamsValues,
     );
-    res.json({ orders: rows.rows.map((row) => orderMapper(row)) });
+    res.json({ orders: rows.rows.map((row) => orderMapper(row)), total: Number(count.rows[0]?.count || 0) });
+  }));
+
+  app.get('/api/admin/orders/:id', auth(config, true), asyncHandler(async (req, res) => {
+    const id = Number(req.params.id);
+    const rows = await pool.query(
+      `SELECT o.*, COALESCE((
+         SELECT json_agg(json_build_object(
+           'productName', i.product_name, 'quantity', i.quantity, 'unitPrice', i.unit_price,
+           'size', i.size, 'color', i.color, 'image', i.image
+         ) ORDER BY i.id) FROM order_items i WHERE i.order_id = o.id
+       ), '[]'::json) AS items
+       FROM orders o WHERE o.id = $1`,
+      [id],
+    );
+    if (!rows.rowCount) throw new HttpError(404, 'Order not found');
+    const payments = await pool.query(
+      `SELECT id, provider, reference, amount, status, channel, refund_reference, created_at
+       FROM payments WHERE order_id = $1 ORDER BY id`,
+      [id],
+    );
+    await pool.query('UPDATE orders SET admin_viewed = true WHERE id = $1', [id]);
+    res.json({
+      order: {
+        ...orderMapper(rows.rows[0]),
+        customerPhone: rows.rows[0].customer_phone,
+        payments: payments.rows.map((payment) => ({
+          id: Number(payment.id),
+          provider: payment.provider,
+          reference: payment.reference,
+          amountKsh: money(payment.amount as string),
+          status: payment.status,
+          channel: payment.channel,
+          refundReference: payment.refund_reference,
+          createdAt: new Date(payment.created_at as string).toISOString(),
+        })),
+      },
+    });
   }));
 
   app.patch('/api/admin/orders/:id', auth(config, true), asyncHandler(async (req, res) => {
@@ -841,15 +1091,24 @@ export function createApp(overrides: Partial<AppConfig> = {}) {
     res.json({ order: orderMapper({ ...updated, items: [] }) });
   }));
 
-  app.get('/api/admin/customers', auth(config, true), asyncHandler(async (_req, res) => {
+  app.get('/api/admin/customers', auth(config, true), asyncHandler(async (req, res) => {
+    const { page, limit } = listParams(req);
+    const search = searchText(req.query.search);
+    const where = search ? `AND (u.name ILIKE $1 OR u.email ILIKE $1 OR u.phone ILIKE $1)` : '';
+    const params = search ? [`%${search}%`] : [];
+    const count = await pool.query<{ count: string }>(
+      `SELECT COUNT(*)::text AS count FROM users u WHERE u.role = 'customer' ${where}`,
+      params,
+    );
+    const listValues = [...params, limit, (page - 1) * limit];
     const rows = await pool.query(
       `SELECT u.id, u.name, u.email, u.phone, u.created_at, COUNT(o.id)::int AS orders
        FROM users u
        LEFT JOIN orders o ON o.user_id = u.id
-       WHERE u.role = 'customer'
+       WHERE u.role = 'customer' ${where}
        GROUP BY u.id
-       ORDER BY u.created_at DESC
-       LIMIT 200`,
+       ORDER BY u.created_at DESC LIMIT $${listValues.length - 1} OFFSET $${listValues.length}`,
+      listValues,
     );
     res.json({
       customers: rows.rows.map((row) => ({
@@ -859,6 +1118,44 @@ export function createApp(overrides: Partial<AppConfig> = {}) {
         phone: row.phone,
         orders: row.orders,
         createdAt: new Date(row.created_at).toISOString(),
+      })),
+      total: Number(count.rows[0]?.count || 0),
+    });
+  }));
+
+  app.get('/api/admin/customers/:id', auth(config, true), asyncHandler(async (req, res) => {
+    const id = Number(req.params.id);
+    const user = await pool.query(
+      `SELECT id, name, email, phone, address, created_at FROM users WHERE id = $1 AND role = 'customer'`,
+      [id],
+    );
+    if (!user.rowCount) throw new HttpError(404, 'Customer not found');
+    const orders = await pool.query(
+      `SELECT id, customer_name, total, payment_method, status, created_at FROM orders WHERE user_id = $1 ORDER BY created_at DESC LIMIT 20`,
+      [id],
+    );
+    const lifetime = await pool.query<{ sum: string }>(
+      `SELECT COALESCE(SUM(total), 0)::text AS sum FROM orders WHERE user_id = $1 AND status IN ('paid', 'processing', 'shipped', 'delivered')`,
+      [id],
+    );
+    const row = user.rows[0];
+    res.json({
+      customer: {
+        id: Number(row.id),
+        name: row.name,
+        email: row.email,
+        phone: row.phone,
+        address: row.address,
+        createdAt: new Date(row.created_at).toISOString(),
+      },
+      lifetimeValueKsh: money(lifetime.rows[0].sum),
+      orders: orders.rows.map((order) => ({
+        id: Number(order.id),
+        customerName: order.customer_name,
+        total: money(order.total as string),
+        paymentMethod: order.payment_method,
+        status: order.status,
+        createdAt: new Date(order.created_at).toISOString(),
       })),
     });
   }));
@@ -896,6 +1193,114 @@ export function createApp(overrides: Partial<AppConfig> = {}) {
       }
       throw error;
     }
+  }));
+
+  app.get('/api/admin/users', auth(config, true), asyncHandler(async (req, res) => {
+    const { page, limit } = listParams(req);
+    const search = searchText(req.query.search);
+    const role = typeof req.query.role === 'string' && ['admin', 'cashier', 'customer'].includes(req.query.role)
+      ? req.query.role
+      : '';
+    const params: unknown[] = [];
+    const conditions: string[] = [];
+    if (search) {
+      params.push(`%${search}%`);
+      conditions.push(`(name ILIKE $${params.length} OR email ILIKE $${params.length})`);
+    }
+    if (role) {
+      params.push(role);
+      conditions.push(`role = $${params.length}`);
+    }
+    const where = conditions.length ? `WHERE ${conditions.join(' AND ')}` : '';
+    const count = await pool.query<{ count: string }>(`SELECT COUNT(*)::text AS count FROM users ${where}`, params);
+    const listValues = [...params, limit, (page - 1) * limit];
+    const rows = await pool.query(
+      `SELECT id, name, email, phone, role, created_at, updated_at FROM users ${where} ORDER BY id LIMIT $${listValues.length - 1} OFFSET $${listValues.length}`,
+      listValues,
+    );
+    res.json({
+      users: rows.rows.map((row) => ({
+        id: Number(row.id),
+        name: row.name,
+        email: row.email,
+        phone: row.phone,
+        role: row.role,
+        createdAt: new Date(row.created_at).toISOString(),
+        updatedAt: new Date(row.updated_at).toISOString(),
+      })),
+      total: Number(count.rows[0]?.count || 0),
+    });
+  }));
+
+  app.patch('/api/admin/users/:id', auth(config, true), asyncHandler(async (req, res) => {
+    const id = Number(req.params.id);
+    const body = parseBody<{ name?: string; email?: string; role?: 'admin' | 'cashier' | 'customer'; password?: string }>(
+      z.object({
+        name: z.string().trim().min(2).max(255).optional(),
+        email: z.string().trim().email().max(255).optional(),
+        role: z.enum(['admin', 'cashier', 'customer']).optional(),
+        password: passwordSchema.optional(),
+      }),
+      req.body,
+    );
+    if (id === req.user!.id && body.role && body.role !== 'admin') {
+      throw new HttpError(400, 'You cannot remove your own admin role');
+    }
+    const existing = await pool.query('SELECT id, role FROM users WHERE id = $1', [id]);
+    if (!existing.rowCount) throw new HttpError(404, 'User not found');
+    if (existing.rows[0].role === 'admin' && body.role && body.role !== 'admin') {
+      const admins = await pool.query<{ count: string }>(`SELECT COUNT(*)::text AS count FROM users WHERE role = 'admin'`);
+      if (Number(admins.rows[0].count) <= 1) throw new HttpError(409, 'At least one admin is required');
+    }
+    const hash = body.password ? await bcrypt.hash(body.password, config.bcryptRounds) : null;
+    try {
+      const updated = await pool.query(
+        `UPDATE users SET
+           name = COALESCE($1, name), email = COALESCE($2, email), role = COALESCE($3, role),
+           password_hash = COALESCE($4, password_hash), updated_at = now()
+         WHERE id = $5 RETURNING id, name, email, phone, role, created_at, updated_at`,
+        [body.name ?? null, body.email?.toLowerCase() ?? null, body.role ?? null, hash, id],
+      );
+      if (body.password) await pool.query('DELETE FROM refresh_tokens WHERE user_id = $1', [id]);
+      await logActivity(req.user!.id, 'admin', 'user', `Updated ${updated.rows[0].email}`, { userId: id }, clientIp(req));
+      const row = updated.rows[0];
+      res.json({
+        user: {
+          id: Number(row.id), name: row.name, email: row.email, phone: row.phone, role: row.role,
+          createdAt: new Date(row.created_at).toISOString(),
+          updatedAt: new Date(row.updated_at).toISOString(),
+        },
+      });
+    } catch (error) {
+      if (typeof error === 'object' && error && 'code' in error && (error as { code?: string }).code === '23505') {
+        throw new HttpError(409, 'Email is already registered');
+      }
+      throw error;
+    }
+  }));
+
+  app.delete('/api/admin/users/:id', auth(config, true), asyncHandler(async (req, res) => {
+    const id = Number(req.params.id);
+    if (id === req.user!.id) throw new HttpError(400, 'You cannot delete your own account');
+    const deleted = await pool.query('DELETE FROM users WHERE id = $1 RETURNING email, role', [id]);
+    if (!deleted.rowCount) throw new HttpError(404, 'User not found');
+    await logActivity(req.user!.id, 'admin', 'user', `Deleted ${deleted.rows[0].email}`, { userId: id }, clientIp(req));
+    res.json({ ok: true });
+  }));
+
+  app.post('/api/auth/password', auth(config), asyncHandler(async (req, res) => {
+    const body = parseBody<{ currentPassword: string; newPassword: string }>(
+      z.object({ currentPassword: z.string().min(1), newPassword: passwordSchema }),
+      req.body,
+    );
+    const row = await pool.query<{ password_hash: string }>('SELECT password_hash FROM users WHERE id = $1', [req.user!.id]);
+    if (!row.rowCount || !(await bcrypt.compare(body.currentPassword, row.rows[0].password_hash))) {
+      throw new HttpError(400, 'Current password is incorrect');
+    }
+    const hash = await bcrypt.hash(body.newPassword, config.bcryptRounds);
+    await pool.query('UPDATE users SET password_hash = $1, updated_at = now() WHERE id = $2', [hash, req.user!.id]);
+    await pool.query('DELETE FROM refresh_tokens WHERE user_id = $1', [req.user!.id]);
+    res.json({ ok: true });
   }));
 
   app.get('/api/admin/conversations', auth(config, true), asyncHandler(async (_req, res) => {
@@ -952,8 +1357,17 @@ export function createApp(overrides: Partial<AppConfig> = {}) {
     });
   }));
 
-  app.get('/api/admin/contacts', auth(config, true), asyncHandler(async (_req, res) => {
-    const rows = await pool.query('SELECT id, name, email, message, created_at FROM contact_messages ORDER BY created_at DESC LIMIT 100');
+  app.get('/api/admin/contacts', auth(config, true), asyncHandler(async (req, res) => {
+    const { page, limit } = listParams(req);
+    const search = searchText(req.query.search);
+    const params = search ? [`%${search}%`] : [];
+    const where = search ? 'WHERE name ILIKE $1 OR email ILIKE $1 OR message ILIKE $1' : '';
+    const count = await pool.query<{ count: string }>(`SELECT COUNT(*)::text AS count FROM contact_messages ${where}`, params);
+    const listValues = [...params, limit, (page - 1) * limit];
+    const rows = await pool.query(
+      `SELECT id, name, email, message, created_at FROM contact_messages ${where} ORDER BY created_at DESC LIMIT $${listValues.length - 1} OFFSET $${listValues.length}`,
+      listValues,
+    );
     res.json({
       contacts: rows.rows.map((row) => ({
         id: Number(row.id),
@@ -962,7 +1376,43 @@ export function createApp(overrides: Partial<AppConfig> = {}) {
         message: row.message,
         createdAt: new Date(row.created_at).toISOString(),
       })),
+      total: Number(count.rows[0]?.count || 0),
     });
+  }));
+
+  app.delete('/api/admin/contacts/:id', auth(config, true), asyncHandler(async (req, res) => {
+    const id = Number(req.params.id);
+    const deleted = await pool.query('DELETE FROM contact_messages WHERE id = $1 RETURNING id', [id]);
+    if (!deleted.rowCount) throw new HttpError(404, 'Contact message not found');
+    await logActivity(req.user!.id, 'admin', 'contact', `Deleted contact message ${id}`, { contactId: id }, clientIp(req));
+    res.json({ ok: true });
+  }));
+
+  app.get('/api/admin/settings', auth(config, true), asyncHandler(async (_req, res) => {
+    res.json(await shopSettings(config));
+  }));
+
+  app.patch('/api/admin/settings', auth(config, true), asyncHandler(async (req, res) => {
+    const body = parseBody<{ shopName?: string; shopAddress?: string; shopPhone?: string; shopKraPin?: string; vatRegistered?: boolean }>(
+      z.object({
+        shopName: z.string().trim().min(2).max(120).optional(),
+        shopAddress: z.string().trim().min(2).max(500).optional(),
+        shopPhone: z.string().trim().max(64).optional(),
+        shopKraPin: z.string().trim().max(30).optional(),
+        vatRegistered: z.boolean().optional(),
+      }),
+      req.body,
+    );
+    await pool.query(
+      `UPDATE shop_settings SET
+         shop_name = COALESCE($1, shop_name), shop_address = COALESCE($2, shop_address),
+         shop_phone = COALESCE($3, shop_phone), shop_kra_pin = COALESCE($4, shop_kra_pin),
+         vat_registered = COALESCE($5, vat_registered), updated_at = now()
+       WHERE id = 1`,
+      [body.shopName ?? null, body.shopAddress ?? null, body.shopPhone ?? null, body.shopKraPin ?? null, body.vatRegistered ?? null],
+    );
+    await logActivity(req.user!.id, 'admin', 'settings', 'Updated shop settings', {}, clientIp(req));
+    res.json(await shopSettings(config));
   }));
 
   app.get('/api/pos/config', staff(config), asyncHandler(async (_req, res) => {

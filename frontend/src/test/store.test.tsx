@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../App';
@@ -88,6 +88,7 @@ describe('Grenel Boutique storefront', () => {
   it('shows featured clothes and adds one to the cart', async () => {
     renderAt('/');
     expect(await screen.findByRole('heading', { name: 'Ivory Silk Midi Dress' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Grenel Boutique home' }).querySelector('img')).toHaveAttribute('src', '/grenel-mark.png');
     fireEvent.click(screen.getAllByRole('button', { name: 'Choose options' })[0]);
     fireEvent.click(await screen.findByRole('button', { name: 'Add to cart' }));
     expect(screen.getByRole('link', { name: /Cart, 1 items/ })).toBeInTheDocument();
@@ -112,5 +113,42 @@ describe('Grenel Boutique storefront', () => {
   it('blocks the admin dashboard for a customer', async () => {
     renderAt('/admin');
     expect(await screen.findByRole('alert')).toHaveTextContent('Admin access required');
+  });
+
+  it('previews the store inside the admin shell without a footer', async () => {
+    vi.stubGlobal('fetch', vi.fn((input: RequestInfo) => {
+      const url = String(input);
+      if (url.includes('/api/auth/me')) {
+        return json({
+          user: { id: 1, name: 'Admin', email: 'admin@royals.test', phone: null, address: null, role: 'admin', createdAt: '' },
+        });
+      }
+      if (url.includes('/api/admin/stats')) {
+        return json({ products: 0, orders: 0, customers: 0, featured: 0, revenueKsh: 0, unreadMessages: 0 });
+      }
+      if (url.includes('/api/admin/orders')) {
+        return json({ orders: [], total: 0 });
+      }
+      if (url.includes('/api/home')) {
+        return json({ featured: [], newest: [], recommended: [], categories: [], ads: [] });
+      }
+      if (url.includes('/api/settings')) {
+        return json({ shopName: 'Grenel Boutique', shopAddress: 'Nairobi', shopPhone: '', shopKraPin: '', vatRegistered: true });
+      }
+      return json({});
+    }));
+    const view = renderAt('/admin');
+    const panel = within(view.container);
+    expect(await panel.findByRole('heading', { name: 'Welcome back' })).toBeInTheDocument();
+    expect(panel.getByRole('link', { name: 'Grenel Boutique admin' }).querySelector('img')).toHaveAttribute('src', '/grenel-mark.png');
+    expect(panel.queryByRole('contentinfo')).not.toBeInTheDocument();
+
+    const viewStore = panel.getAllByRole('link', { name: 'View store' })[0];
+    expect(viewStore).toHaveAttribute('href', '/admin/view-store');
+    fireEvent.click(viewStore);
+
+    expect(await panel.findByRole('heading', { name: 'For The Elegant Woman' })).toBeInTheDocument();
+    expect(panel.getByRole('link', { name: 'Activity' })).toBeInTheDocument();
+    expect(panel.queryByRole('contentinfo')).not.toBeInTheDocument();
   });
 });

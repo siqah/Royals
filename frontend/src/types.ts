@@ -65,8 +65,10 @@ export type Quote = {
 export type Order = {
   id: number;
   publicToken: string;
+  userId?: number | null;
   customerName?: string;
   customerEmail?: string;
+  customerPhone?: string;
   shippingAddress?: string;
   shippingZone?: string;
   shippingCost?: number;
@@ -74,6 +76,7 @@ export type Order = {
   total: number;
   paymentMethod: string;
   status: string;
+  adminViewed?: boolean;
   createdAt?: string;
   items?: {
     productName: string;
@@ -83,4 +86,41 @@ export type Order = {
     color?: string;
     image?: string | null;
   }[];
+  payments?: {
+    id: number;
+    provider: string;
+    reference: string;
+    amountKsh: number;
+    status: string;
+    channel: string | null;
+    refundReference: string | null;
+    createdAt: string;
+  }[];
+};
+
+export type AdminUser = {
+  id: number;
+  name: string;
+  email: string;
+  phone: string | null;
+  role: 'admin' | 'cashier' | 'customer';
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type MediaItem = {
+  id: number;
+  kind: 'image' | 'video' | 'ad';
+  originalName: string;
+  path: string;
+  isActive: boolean;
+  createdAt: string;
+};
+
+export type ShopSettings = {
+  shopName: string;
+  shopAddress: string;
+  shopPhone: string;
+  shopKraPin: string;
+  vatRegistered: boolean;
 };

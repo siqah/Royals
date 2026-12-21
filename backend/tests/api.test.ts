@@ -473,4 +473,49 @@ describe('Royals API', () => {
     const closed = await till.post('/api/pos/shift/close').send({ closingCash: 1000 }).expect(200);
     expect(closed.body.shift.expectedCash).toBe(1000);
   });
+
+  it('preserves per-variant stock when an admin edits a product', async () => {
+    const productId = await createProduct();
+    await pool.query(`INSERT INTO product_sizes (product_id, size) VALUES ($1, 'L')`, [productId]);
+    await pool.query(
+      `INSERT INTO product_stock (product_id, size, color, units) VALUES ($1, 'M', 'Ivory', 5), ($1, 'L', 'Ivory', 2)`,
+      [productId],
+    );
+    const admin = request.agent(app);
+    await admin.post('/api/auth/register').send({ name: 'Admin', email: 'admin@example.com', password }).expect(201);
+    await pool.query(`UPDATE users SET role = 'admin' WHERE email = 'admin@example.com'`);
+    const payload = {
+      name: 'Ivory Silk Midi Dress', description: 'A fluid silk midi dress', priceKsh: 3200,
+      unitsAvailable: 7, categorySlug: 'dresses', genderCategory: 'women', sizes: ['M', 'L'], colors: ['Ivory'],
+      featured: false,
+      variants: [{ size: 'M', color: 'Ivory', units: 5 }, { size: 'L', color: 'Ivory', units: 2 }],
+    };
+    const saved = await admin.patch(`/api/admin/products/${productId}`).send(payload).expect(200);
+    expect(saved.body.product.unitsAvailable).toBe(7);
+    await admin.patch(`/api/admin/products/${productId}`).send({ ...payload, name: 'Renamed dress' }).expect(200);
+    const stock = await pool.query('SELECT units FROM product_stock WHERE product_id = $1 ORDER BY size', [productId]);
+    expect(stock.rows.map((row) => Number(row.units))).toEqual([2, 5]);
+  });
+
+  it('serves order detail, shop settings and staff lists to an admin', async () => {
+    const productId = await createProduct(5, 2000);
+    await pool.query(`INSERT INTO product_stock (product_id, size, color, units) VALUES ($1, 'M', 'Ivory', 5)`, [productId]);
+    const buyer = request.agent(app);
+    await buyer.post('/api/auth/register').send({ name: 'Amina Kariuki', email: 'amina@example.com', password }).expect(201);
+    const placed = await buyer.post('/api/checkout/cod').send(checkoutBody(productId)).expect(201);
+    const admin = request.agent(app);
+    await admin.post('/api/auth/register').send({ name: 'Admin', email: 'admin@example.com', password }).expect(201);
+    await pool.query(`UPDATE users SET role = 'admin' WHERE email = 'admin@example.com'`);
+
+    const detail = await admin.get(`/api/admin/orders/${placed.body.order.id}`).expect(200);
+    expect(detail.body.order.items[0].productName).toBe('Ivory Silk Midi Dress');
+    expect(detail.body.order.customerPhone).toBe('0712345678');
+    expect(detail.body.order.payments).toHaveLength(1);
+
+    const updated = await admin.patch('/api/admin/settings').send({ shopName: 'Royals Test' }).expect(200);
+    expect(updated.body.shopName).toBe('Royals Test');
+    expect((await request(app).get('/api/settings').expect(200)).body.shopName).toBe('Royals Test');
+    const users = await admin.get('/api/admin/users').expect(200);
+    expect(users.body.total).toBe(2);
+  });
 });

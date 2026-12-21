@@ -33,8 +33,9 @@ export function Layout({ children }: { children: ReactNode }) {
     navigate(`/?search=${encodeURIComponent(query.trim())}`);
   }
 
-  if (location.pathname.startsWith('/pos')) {
-    return <div className="site">{children}</div>;
+  const isAdmin = location.pathname.startsWith('/admin');
+  if (isAdmin || location.pathname.startsWith('/pos')) {
+    return <div className={`site${isAdmin ? ' admin-site' : ''}`}>{children}</div>;
   }
 
   return (
@@ -46,7 +47,7 @@ export function Layout({ children }: { children: ReactNode }) {
             <span /><span /><span />
           </button>
           <Link to="/" className="logo" aria-label="Grenel Boutique home">
-            <img src="/grenel-boutique-logo.jpg" alt="" />
+            <img src="/grenel-mark.png" alt="" />
             <span className="logo-text">
               <strong>Grenel Boutique</strong>
               <small>For The Elegant Woman</small>

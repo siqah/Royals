@@ -6,7 +6,10 @@ import { useCart } from './cart';
 import type { CartItem } from './types';
 import { Layout } from './components/Layout';
 import { AccountPage, MessagesPage, WishlistPage } from './pages/AccountPage';
-import { AdminActivity, AdminContacts, AdminCustomers, AdminGate, AdminHome, AdminInbox, AdminMedia, AdminOrders, AdminProducts, AdminStaff, ProductForm } from './pages/AdminPage';
+import {
+  AdminActivity, AdminContacts, AdminCustomerDetail, AdminCustomers, AdminGate, AdminHome,
+  AdminInbox, AdminMedia, AdminOrderDetail, AdminOrders, AdminProducts, AdminSettings, AdminStaff, ProductForm,
+} from './pages/AdminPage';
 import { AuthPage } from './pages/AuthPage';
 import { ForgotPage, ResetPage } from './pages/ResetPages';
 import { CartPage } from './pages/CartPage';
@@ -74,16 +77,20 @@ export function App() {
         <Route path="/size-chart" element={<SizeChartPage />} />
         <Route path="/pos" element={<PosPage />} />
         <Route path="/admin" element={<AdminGate><AdminHome /></AdminGate>} />
+        <Route path="/admin/view-store" element={<AdminGate><HomePage /></AdminGate>} />
         <Route path="/admin/products" element={<AdminGate><AdminProducts /></AdminGate>} />
         <Route path="/admin/products/new" element={<AdminGate><ProductForm /></AdminGate>} />
         <Route path="/admin/products/:id" element={<AdminGate><ProductForm /></AdminGate>} />
         <Route path="/admin/orders" element={<AdminGate><AdminOrders /></AdminGate>} />
+        <Route path="/admin/orders/:id" element={<AdminGate><AdminOrderDetail /></AdminGate>} />
         <Route path="/admin/customers" element={<AdminGate><AdminCustomers /></AdminGate>} />
+        <Route path="/admin/customers/:id" element={<AdminGate><AdminCustomerDetail /></AdminGate>} />
         <Route path="/admin/media" element={<AdminGate><AdminMedia /></AdminGate>} />
         <Route path="/admin/messages" element={<AdminGate><AdminInbox /></AdminGate>} />
         <Route path="/admin/activity" element={<AdminGate><AdminActivity /></AdminGate>} />
         <Route path="/admin/contacts" element={<AdminGate><AdminContacts /></AdminGate>} />
         <Route path="/admin/staff" element={<AdminGate><AdminStaff /></AdminGate>} />
+        <Route path="/admin/settings" element={<AdminGate><AdminSettings /></AdminGate>} />
         <Route path="*" element={<NotFoundPage />} />
       </Routes>
     </Layout>

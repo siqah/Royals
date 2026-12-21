@@ -4,7 +4,7 @@ import { api } from '../api';
 import { ProductCard } from '../components/ProductCard';
 import { QuickView } from '../components/QuickView';
 import { asset } from '../format';
-import type { Category, Product } from '../types';
+import type { Category, Product, ShopSettings } from '../types';
 
 const collections = [
   { slug: 'dresses', name: 'Dresses' },
@@ -33,6 +33,9 @@ export function HomePage() {
   const [quickId, setQuickId] = useState<number | null>(null);
   const [page, setPage] = useState(1);
   const [total, setTotal] = useState(0);
+  const [ads, setAds] = useState<{ id: number; name: string; path: string }[]>([]);
+  const [adIndex, setAdIndex] = useState(0);
+  const [settings, setSettings] = useState<ShopSettings | null>(null);
 
   useEffect(() => {
     setPage(1);
@@ -55,13 +58,17 @@ export function HomePage() {
           setTotal(Number(data.total) || 0);
         }
       })
-      : api<{ featured: Product[]; newest: Product[]; recommended: Product[]; categories: Category[] }>('/api/home').then((data) => {
+      : api<{ featured: Product[]; newest: Product[]; recommended: Product[]; categories: Category[]; ads: { id: number; name: string; path: string }[] }>('/api/home').then((data) => {
         if (cancel) return;
         setFeatured(Array.isArray(data.featured) ? data.featured : []);
         setNewest(Array.isArray(data.newest) ? data.newest : []);
         setRecommended(Array.isArray(data.recommended) ? data.recommended : []);
         setCategories(Array.isArray(data.categories) ? data.categories : []);
+        setAds(Array.isArray(data.ads) ? data.ads : []);
       });
+    if (!filtered) {
+      api<ShopSettings>('/api/settings').then((data) => { if (!cancel) setSettings(data); }).catch(() => undefined);
+    }
     request.catch((reason: Error) => {
       if (!cancel) setError(reason.message);
     }).finally(() => {
@@ -81,11 +88,23 @@ export function HomePage() {
     <>
       {!filtered && (
         <section className="hero">
+          {ads.length > 0 && (
+            <>
+              <img className="hero-ad" src={asset(ads[adIndex % ads.length].path)} alt={ads[adIndex % ads.length].name} />
+              <span className="hero-shade" aria-hidden="true" />
+            </>
+          )}
           <div className="hero-copy">
-            <p className="eyebrow">Grenel Boutique</p>
+            <p className="eyebrow">{settings?.shopName || 'Grenel Boutique'}</p>
             <h1>For The Elegant Woman</h1>
-            <p>Dresses, workwear, and occasion pieces from Digital Shopping Mall, Nairobi.</p>
+            <p>Dresses, workwear, and occasion pieces from {settings?.shopAddress || 'Digital Shopping Mall, Nairobi'}.</p>
             <Link className="btn btn-ghost" to="/?section=new">Shop new arrivals</Link>
+            {ads.length > 1 && (
+              <div className="hero-ad-nav">
+                <button type="button" aria-label="Previous ad" onClick={() => setAdIndex((value) => (value - 1 + ads.length) % ads.length)}>‹</button>
+                <button type="button" aria-label="Next ad" onClick={() => setAdIndex((value) => (value + 1) % ads.length)}>›</button>
+              </div>
+            )}
           </div>
         </section>
       )}
