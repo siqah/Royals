@@ -52,6 +52,7 @@ import {
   voidSale,
 } from './pos';
 import { changeVariantStock, rebuildStock, setVariantStock, syncProductOptions, variantUnits, type VariantInput } from './stock';
+import { deleteMediaObject, publicMediaUrl } from './storage';
 import { saveUpload } from './uploads';
 import { asyncHandler, clientIp, money, parseBody, slugify, stockStatus } from './util';
 
@@ -697,14 +698,20 @@ export function createApp(overrides: Partial<AppConfig> = {}) {
     if (!row.rowCount) throw new HttpError(404, 'Not found');
     res.setHeader('X-Content-Type-Options', 'nosniff');
     res.setHeader('Content-Disposition', 'inline');
-    res.type(row.rows[0].mime);
     if (row.rows[0].bytes) {
+      res.type(row.rows[0].mime);
       res.send(row.rows[0].bytes);
+      return;
+    }
+    const remote = publicMediaUrl(config, String(row.rows[0].stored_name));
+    if (remote) {
+      res.redirect(302, remote);
       return;
     }
     const dir = path.resolve(config.uploadDir);
     const full = path.resolve(dir, row.rows[0].stored_name);
     if (!full.startsWith(`${dir}${path.sep}`)) throw new HttpError(400, 'Invalid file');
+    res.type(row.rows[0].mime);
     res.sendFile(full);
   }));
 
@@ -890,12 +897,16 @@ export function createApp(overrides: Partial<AppConfig> = {}) {
     const image = await pool.query('SELECT id, path FROM product_images WHERE id = $1 AND product_id = $2', [imageId, id]);
     if (!image.rowCount) throw new HttpError(404, 'Image not found');
     const pathValue = String(image.rows[0].path);
+    const storedName = pathValue.startsWith('/api/media/') ? pathValue.slice('/api/media/'.length) : '';
     await withTx(async (client) => {
       await client.query('DELETE FROM product_images WHERE id = $1', [imageId]);
-      if (pathValue.startsWith('/api/media/')) {
-        await client.query('DELETE FROM media WHERE stored_name = $1', [pathValue.slice('/api/media/'.length)]);
+      if (storedName) {
+        await client.query('DELETE FROM media WHERE stored_name = $1', [storedName]);
       }
     });
+    if (storedName && /^[a-zA-Z0-9._-]+$/.test(storedName)) {
+      await deleteMediaObject(config, storedName).catch(() => undefined);
+    }
     await logActivity(req.user!.id, 'admin', 'product', `Removed image from product ${id}`, { productId: id }, clientIp(req));
     res.json({ ok: true });
   }));
@@ -976,10 +987,7 @@ export function createApp(overrides: Partial<AppConfig> = {}) {
       await client.query('UPDATE products SET video_path = NULL WHERE video_path = $1', [pathValue]);
       await client.query('DELETE FROM media WHERE id = $1', [id]);
     });
-    const full = path.resolve(config.uploadDir, storedName);
-    if (full.startsWith(`${path.resolve(config.uploadDir)}${path.sep}`)) {
-      await fs.promises.unlink(full).catch(() => undefined);
-    }
+    await deleteMediaObject(config, storedName).catch(() => undefined);
     await logActivity(req.user!.id, 'admin', 'media', `Deleted media ${id}`, { mediaId: id }, clientIp(req));
     res.json({ ok: true });
   }));

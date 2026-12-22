@@ -40,6 +40,14 @@ export type AppConfig = {
   mpesaPasskey: string;
   mpesaCallbackUrl: string;
   mpesaCallbackSecret: string;
+  storageDriver: 'local' | 's3';
+  s3Bucket: string;
+  s3Region: string;
+  s3Endpoint: string;
+  s3AccessKeyId: string;
+  s3SecretAccessKey: string;
+  s3PublicBaseUrl: string;
+  s3ForcePathStyle: boolean;
 };
 
 function required(name: string, minLength = 1): string {
@@ -69,6 +77,19 @@ export function getConfig(): AppConfig {
   if (jwtAccessSecret.length < 32 || jwtRefreshSecret.length < 32) {
     throw new Error('JWT secrets must be set before the API starts');
   }
+  const s3Bucket = process.env.S3_BUCKET?.trim() || '';
+  const s3Endpoint = process.env.S3_ENDPOINT?.trim().replace(/\/$/, '') || '';
+  const s3PublicBaseUrl = process.env.S3_PUBLIC_BASE_URL?.trim().replace(/\/$/, '') || '';
+  const s3AccessKeyId = process.env.S3_ACCESS_KEY_ID?.trim() || '';
+  const s3SecretAccessKey = process.env.S3_SECRET_ACCESS_KEY?.trim() || '';
+  const s3Region = process.env.S3_REGION?.trim() || 'auto';
+  const storageDriver = s3Bucket ? 's3' : 'local';
+  if (storageDriver === 's3') {
+    if (!s3AccessKeyId || !s3SecretAccessKey) {
+      throw new Error('S3_ACCESS_KEY_ID and S3_SECRET_ACCESS_KEY are required when S3_BUCKET is set');
+    }
+  }
+
   return {
     nodeEnv,
     isProduction,
@@ -114,5 +135,13 @@ export function getConfig(): AppConfig {
     mpesaPasskey: process.env.MPESA_PASSKEY?.trim() || '',
     mpesaCallbackUrl: process.env.MPESA_CALLBACK_URL?.trim() || '',
     mpesaCallbackSecret: process.env.MPESA_CALLBACK_SECRET?.trim() || '',
+    storageDriver,
+    s3Bucket,
+    s3Region,
+    s3Endpoint,
+    s3AccessKeyId,
+    s3SecretAccessKey,
+    s3PublicBaseUrl,
+    s3ForcePathStyle: process.env.S3_FORCE_PATH_STYLE === 'true',
   };
 }

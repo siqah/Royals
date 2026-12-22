@@ -65,6 +65,24 @@ docker compose up --build
 
 The site is at <http://localhost:8080>. Postgres is on port 5432 and the API is on port 4000. The API container applies migrations and the seed on startup.
 
+## Render / object storage
+
+For Render (or any ephemeral filesystem), configure S3-compatible object storage for uploads. When `S3_BUCKET` is set, product images/ads are uploaded to the bucket and served via `S3_PUBLIC_BASE_URL` (or the bucket URL); local disk is used otherwise.
+
+Set these env vars on the Render service (works with Cloudflare R2, AWS S3, DigitalOcean Spaces, Backblaze B2, MinIO):
+
+```bash
+S3_BUCKET=your-bucket
+S3_REGION=auto            # use your AWS region for S3 (e.g. us-east-1); "auto" is fine for R2
+S3_ENDPOINT=              # required for R2/Spaces/B2/MinIO; leave empty for AWS S3
+S3_ACCESS_KEY_ID=...
+S3_SECRET_ACCESS_KEY=...
+S3_PUBLIC_BASE_URL=https://your-public-bucket-or-cdn-url
+S3_FORCE_PATH_STYLE=false # set true for MinIO/some S3-compatible providers
+```
+
+Make the bucket/objects publicly readable (or serve via CDN) because the app redirects `/api/media/:name` to the public object URL. For a single-instance Docker/VPS deploy without S3, the mounted `uploads` volume is enough.
+
 A published Grok Build app uses the same API and storefront in one process, with its own Postgres database. Session secrets are generated and stored in that database. Set `SEED_ADMIN_PASSWORD` before the first start if the admin account does not exist yet. Paystack, M-PESA, and SMTP stay off until those secrets are added.
 
 ## Tests and checks

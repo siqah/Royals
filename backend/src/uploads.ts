@@ -1,9 +1,9 @@
 import crypto from 'crypto';
-import fs from 'fs/promises';
 import path from 'path';
 import type { AppConfig } from './config';
 import { pool } from './db';
 import { HttpError } from './errors';
+import { mediaPath, putMediaObject } from './storage';
 
 export function detectType(buf: Buffer): { mime: string; ext: string; kind: 'image' | 'video' } | null {
   if (buf.length >= 8 && buf[0] === 0x89 && buf[1] === 0x50 && buf[2] === 0x4e && buf[3] === 0x47) {
@@ -43,22 +43,20 @@ export async function saveUpload(
   if (file.size > max) throw new HttpError(400, 'File is too large');
   const stored = `${crypto.randomUUID()}.${detected.ext}`;
   if (!/^[a-zA-Z0-9._-]+$/.test(stored)) throw new HttpError(400, 'Invalid storage path');
-  const dir = path.resolve(config.uploadDir);
-  await fs.mkdir(dir, { recursive: true });
-  const full = path.resolve(dir, stored);
-  if (!full.startsWith(`${dir}${path.sep}`)) throw new HttpError(400, 'Invalid storage path');
-  await fs.writeFile(full, file.buffer, { mode: 0o644 });
+  await putMediaObject(config, stored, file.buffer, detected.mime);
   const kind = requested === 'ad' ? 'ad' : detected.kind;
   const safeName = path.basename(file.originalname).replace(/[^a-zA-Z0-9._-]/g, '').slice(0, 80) || `upload.${detected.ext}`;
+  // Store bytes in DB only for local storage as a portable fallback; S3 is the source of truth when configured.
+  const bytes = config.storageDriver === 's3' ? null : file.buffer;
   const inserted = await pool.query(
     `INSERT INTO media (kind, original_name, stored_name, mime, size_bytes, uploaded_by, bytes)
      VALUES ($1, $2, $3, $4, $5, $6, $7)
      RETURNING id`,
-    [kind, safeName, stored, detected.mime, file.size, userId, file.buffer],
+    [kind, safeName, stored, detected.mime, file.size, userId, bytes],
   );
   return {
     id: Number(inserted.rows[0].id),
-    path: `/api/media/${stored}`,
+    path: mediaPath(stored),
     mime: detected.mime,
     kind,
     storedName: stored,
